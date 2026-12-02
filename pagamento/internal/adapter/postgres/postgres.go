@@ -12,8 +12,8 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
+	"github.com/oseias/ingressos-golang/pagamento/internal/domain/shared"
 	"github.com/oseias/ingressos-golang/pagamento/internal/platform/obs"
-	"github.com/oseias/ingressos-golang/pagamento/internal/usecase"
 )
 
 const Schema = "pagamento"
@@ -68,5 +68,5 @@ func falhaInfra(err error) error {
 	if err == nil {
 		return nil
 	}
-	return fmt.Errorf("%w: %w", usecase.ErrDependenciaIndisponivel, err)
+	return fmt.Errorf("%w: %w", shared.ErrBancoIndisponivel, err)
 }

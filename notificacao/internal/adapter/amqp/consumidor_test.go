@@ -10,6 +10,7 @@ import (
 
 	"github.com/oseias/ingressos-golang/notificacao/internal/domain/aviso"
 	"github.com/oseias/ingressos-golang/notificacao/internal/domain/ingresso"
+	"github.com/oseias/ingressos-golang/notificacao/internal/domain/shared"
 	"github.com/oseias/ingressos-golang/notificacao/internal/usecase"
 )
 
@@ -65,7 +66,7 @@ func (r *repoFalso) CriarSeAusente(_ context.Context, i ingresso.Ingresso) (bool
 }
 func (r *repoFalso) Utilizar(context.Context, string, time.Time) (bool, error) { return false, nil }
 func (r *repoFalso) BuscarPorID(context.Context, string) (ingresso.Ingresso, error) {
-	return ingresso.Ingresso{}, usecase.ErrNaoEncontrado
+	return ingresso.Ingresso{}, shared.ErrNaoEncontrado
 }
 func (r *repoFalso) ListarPorUsuario(context.Context, string, ingresso.Status) ([]ingresso.Ingresso, error) {
 	return nil, nil

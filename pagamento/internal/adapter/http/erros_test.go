@@ -8,7 +8,8 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"github.com/oseias/ingressos-golang/pagamento/internal/usecase"
+
+	"github.com/oseias/ingressos-golang/pagamento/internal/domain/shared"
 )
 
 // Um erro que não é de negócio nem de infraestrutura conhecida é um defeito do
@@ -26,7 +27,7 @@ func TestErroInesperadoDa500NaEscolha(t *testing.T) {
 }
 
 func TestFalhaDeInfraNaEscolhaContinuaDando503(t *testing.T) {
-	api := apiCom(&repoEscolha{err: usecase.ErrDependenciaIndisponivel})
+	api := apiCom(&repoEscolha{err: shared.ErrBancoIndisponivel})
 	w := escolher(t, api, uuid.NewString(), token(t, dona, nil), `{"forma_pagamento":"PIX"}`)
 	verificarProblema(t, w.Code, w.Body.Bytes(), http.StatusServiceUnavailable, CodIndisponivel)
 }

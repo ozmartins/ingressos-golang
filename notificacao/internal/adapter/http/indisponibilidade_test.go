@@ -5,12 +5,12 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/oseias/ingressos-golang/notificacao/internal/usecase"
+	"github.com/oseias/ingressos-golang/notificacao/internal/domain/shared"
 )
 
 func TestFalhaDeInfraNaListagemDa503(t *testing.T) {
 	a := montarAmbiente(t)
-	a.repo.falha = fmt.Errorf("%w: banco fora do ar", usecase.ErrDependenciaIndisponivel)
+	a.repo.falha = fmt.Errorf("%w: banco fora do ar", shared.ErrBancoIndisponivel)
 
 	res, corpo := a.get(t, rota, comToken(t, a, usuario1))
 	if res.StatusCode != http.StatusServiceUnavailable {
@@ -23,7 +23,7 @@ func TestFalhaDeInfraNaListagemDa503(t *testing.T) {
 
 func TestFalhaDeInfraNaValidacaoDa503(t *testing.T) {
 	a := montarAmbiente(t)
-	a.repo.falha = fmt.Errorf("%w: banco fora do ar", usecase.ErrDependenciaIndisponivel)
+	a.repo.falha = fmt.Errorf("%w: banco fora do ar", shared.ErrBancoIndisponivel)
 
 	cab := a.portaria(t)
 	res, corpo := a.postValidar(t, `{"codigo_qr":"`+assinadorFalso{}.Gerar("ing-1")+`"}`, cab)

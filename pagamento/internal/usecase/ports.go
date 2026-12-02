@@ -9,10 +9,7 @@ import (
 )
 
 var (
-	ErrNaoEncontrada = errors.New("usecase: transação não encontrada")
-	ErrJaFinalizada  = errors.New("usecase: transação já finalizada por outra execução")
-
-	ErrDependenciaIndisponivel = errors.New("usecase: dependência indisponível")
+	ErrJaFinalizada = errors.New("usecase: transação já finalizada por outra execução")
 )
 
 type Relogio interface{ Agora() time.Time }

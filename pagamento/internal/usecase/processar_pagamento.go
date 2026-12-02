@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/oseias/ingressos-golang/pagamento/internal/domain/shared"
 	"github.com/oseias/ingressos-golang/pagamento/internal/domain/transacao"
 )
 
@@ -93,7 +94,7 @@ func (uc EscolherForma) Executar(ctx context.Context, reservaID, usuarioID strin
 		return transacao.Transacao{}, err
 	}
 	if t.UsuarioID != usuarioID {
-		return transacao.Transacao{}, ErrNaoEncontrada
+		return transacao.Transacao{}, shared.NaoEncontrado("transacao", reservaID)
 	}
 
 	if err := t.EscolherForma(forma, uc.Relogio.Agora()); err != nil {

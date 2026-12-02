@@ -3,12 +3,12 @@ package amqp
 import (
 	"context"
 	"errors"
-
 	"testing"
 	"time"
 
 	amqp "github.com/rabbitmq/amqp091-go"
 
+	"github.com/oseias/ingressos-golang/pagamento/internal/domain/shared"
 	"github.com/oseias/ingressos-golang/pagamento/internal/domain/transacao"
 	"github.com/oseias/ingressos-golang/pagamento/internal/usecase"
 )
@@ -37,7 +37,7 @@ func (r repoFalso) CriarSeAusente(_ context.Context, t transacao.Transacao) (boo
 }
 
 func (r repoFalso) BuscarPorReserva(context.Context, string) (transacao.Transacao, error) {
-	return transacao.Transacao{}, usecase.ErrNaoEncontrada
+	return transacao.Transacao{}, shared.ErrNaoEncontrado
 }
 
 type relogioFixo struct{}

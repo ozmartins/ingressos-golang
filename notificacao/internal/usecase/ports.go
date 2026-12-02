@@ -10,10 +10,7 @@ import (
 )
 
 var (
-	ErrNaoEncontrado      = errors.New("usecase: ingresso não encontrado")
 	ErrStatusDesconhecido = errors.New("usecase: estado de filtro não reconhecido")
-
-	ErrDependenciaIndisponivel = errors.New("usecase: dependência indisponível")
 )
 
 type Relogio interface{ Agora() time.Time }

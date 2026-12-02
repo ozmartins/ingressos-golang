@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -16,6 +15,8 @@ import (
 
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
+
+	"github.com/oseias/ingressos-golang/pagamento/internal/domain/shared"
 	"github.com/oseias/ingressos-golang/pagamento/internal/domain/transacao"
 	"github.com/oseias/ingressos-golang/pagamento/internal/platform/health"
 	"github.com/oseias/ingressos-golang/pagamento/internal/usecase"
@@ -209,7 +210,7 @@ func TestEscolhaDaFormaRecusaCadaCategoriaDeErro(t *testing.T) {
 			codigo: CodNaoEncontrado,
 		},
 		"reserva inexistente": {
-			repo: &repoEscolha{err: usecase.ErrNaoEncontrada}, bearer: token(t, dona, nil),
+			repo: &repoEscolha{err: shared.ErrNaoEncontrado}, bearer: token(t, dona, nil),
 			corpo: `{"forma_pagamento":"PIX"}`, status: http.StatusNotFound,
 			codigo: CodNaoEncontrado,
 		},
@@ -224,7 +225,7 @@ func TestEscolhaDaFormaRecusaCadaCategoriaDeErro(t *testing.T) {
 			codigo: CodReservaExpirada,
 		},
 		"armazenamento indisponível": {
-			repo: &repoEscolha{err: fmt.Errorf("%w: banco fora do ar", usecase.ErrDependenciaIndisponivel)}, bearer: token(t, dona, nil),
+			repo: &repoEscolha{err: fmt.Errorf("%w: banco fora do ar", shared.ErrBancoIndisponivel)}, bearer: token(t, dona, nil),
 			corpo: `{"forma_pagamento":"PIX"}`, status: http.StatusServiceUnavailable,
 			codigo: CodIndisponivel,
 		},
@@ -299,7 +300,7 @@ func TestTerceiroEInexistenteSaoIndistinguiveis(t *testing.T) {
 	}
 
 	reservaAusente := uuid.NewString()
-	apiAusente := apiCom(repoStub{err: usecase.ErrNaoEncontrada})
+	apiAusente := apiCom(repoStub{err: shared.ErrNaoEncontrado})
 	wAusente := chamar(t, apiAusente, reservaAusente, token(t, terceiro, nil))
 	if wAusente.Code != http.StatusNotFound {
 		t.Fatalf("reserva inexistente devia dar 404, veio %d", wAusente.Code)
@@ -362,7 +363,7 @@ func TestCredencialInvalida(t *testing.T) {
 }
 
 func TestCredencialVerificadaAntesDeLerDados(t *testing.T) {
-	api := apiCom(repoStub{err: usecase.ErrNaoEncontrada})
+	api := apiCom(repoStub{err: shared.ErrNaoEncontrado})
 	w := chamar(t, api, "nem-e-uuid", "")
 	if w.Code != http.StatusUnauthorized {
 		t.Fatalf("sem credencial, nem o formato do id deve ser avaliado; veio %d", w.Code)
@@ -386,7 +387,7 @@ func TestReservaIDMalformado(t *testing.T) {
 
 func TestFalhaDeArmazenamentoDa503(t *testing.T) {
 	reserva := uuid.NewString()
-	api := apiCom(repoStub{err: fmt.Errorf("%w: %w", usecase.ErrDependenciaIndisponivel, context.DeadlineExceeded)})
+	api := apiCom(repoStub{err: fmt.Errorf("%w: %w", shared.ErrBancoIndisponivel, context.DeadlineExceeded)})
 	w := chamar(t, api, reserva, token(t, dona, nil))
 	if w.Code != http.StatusServiceUnavailable {
 		t.Fatalf("esperava 503, veio %d", w.Code)

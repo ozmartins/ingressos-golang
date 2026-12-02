@@ -5,11 +5,13 @@ import (
 	"errors"
 	"time"
 
+	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
+
+	"github.com/oseias/ingressos-golang/pagamento/internal/domain/shared"
 	"github.com/oseias/ingressos-golang/pagamento/internal/domain/transacao"
 	"github.com/oseias/ingressos-golang/pagamento/internal/platform/obs"
 	"github.com/oseias/ingressos-golang/pagamento/internal/usecase"
-	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
 )
 
 type Repositorio struct{ db *gorm.DB }
@@ -46,7 +48,7 @@ func (r *Repositorio) BuscarPorReserva(ctx context.Context, reservaID string) (t
 	var linha transacaoRow
 	err := r.db.WithContext(ctx).Where("reserva_id = ?", reservaID).Take(&linha).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return transacao.Transacao{}, usecase.ErrNaoEncontrada
+		return transacao.Transacao{}, shared.NaoEncontrado("transacao", reservaID)
 	}
 	if err != nil {
 		return transacao.Transacao{}, falhaInfra(err)

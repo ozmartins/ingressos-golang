@@ -8,7 +8,7 @@ import (
 
 	"github.com/oseias/ingressos-golang/notificacao/internal/domain/aviso"
 	"github.com/oseias/ingressos-golang/notificacao/internal/domain/ingresso"
-	"github.com/oseias/ingressos-golang/notificacao/internal/usecase"
+	"github.com/oseias/ingressos-golang/notificacao/internal/domain/shared"
 )
 
 var errConexao = errors.New("conexão recusada")
@@ -19,10 +19,10 @@ func TestBuscarPorIDDistingueNaoEncontradoDeInfra(t *testing.T) {
 	t.Run("sem linhas é não encontrado", func(t *testing.T) {
 		repo := Ingressos{DB: abrirBancoFalso(t, comportamento{})}
 		_, err := repo.BuscarPorID(ctx, "i1")
-		if !errors.Is(err, usecase.ErrNaoEncontrado) {
+		if !errors.Is(err, shared.ErrNaoEncontrado) {
 			t.Fatalf("queria ErrNaoEncontrado, veio %v", err)
 		}
-		if errors.Is(err, usecase.ErrDependenciaIndisponivel) {
+		if errors.Is(err, shared.ErrBancoIndisponivel) {
 			t.Fatal("não encontrado não pode ser tratado como infra")
 		}
 	})
@@ -30,10 +30,10 @@ func TestBuscarPorIDDistingueNaoEncontradoDeInfra(t *testing.T) {
 	t.Run("falha do banco é infra", func(t *testing.T) {
 		repo := Ingressos{DB: abrirBancoFalso(t, comportamento{err: errConexao})}
 		_, err := repo.BuscarPorID(ctx, "i1")
-		if !errors.Is(err, usecase.ErrDependenciaIndisponivel) || !errors.Is(err, errConexao) {
+		if !errors.Is(err, shared.ErrBancoIndisponivel) || !errors.Is(err, errConexao) {
 			t.Fatalf("queria ErrDependenciaIndisponivel com a causa, veio %v", err)
 		}
-		if errors.Is(err, usecase.ErrNaoEncontrado) {
+		if errors.Is(err, shared.ErrNaoEncontrado) {
 			t.Fatal("infra não pode ser tratada como não encontrado")
 		}
 	})
@@ -79,7 +79,7 @@ func TestFalhaDoBancoNasOperacoesViraInfra(t *testing.T) {
 	for nome, op := range operacoes {
 		t.Run(nome, func(t *testing.T) {
 			err := op()
-			if !errors.Is(err, usecase.ErrDependenciaIndisponivel) || !errors.Is(err, errConexao) {
+			if !errors.Is(err, shared.ErrBancoIndisponivel) || !errors.Is(err, errConexao) {
 				t.Fatalf("queria ErrDependenciaIndisponivel com a causa, veio %v", err)
 			}
 		})

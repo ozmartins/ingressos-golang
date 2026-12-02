@@ -9,7 +9,7 @@ import (
 	"gorm.io/gorm/clause"
 
 	"github.com/oseias/ingressos-golang/notificacao/internal/domain/ingresso"
-	"github.com/oseias/ingressos-golang/notificacao/internal/usecase"
+	"github.com/oseias/ingressos-golang/notificacao/internal/domain/shared"
 )
 
 type Ingressos struct{ DB *gorm.DB }
@@ -49,7 +49,7 @@ func (r Ingressos) BuscarPorID(ctx context.Context, id string) (ingresso.Ingress
 	var linha ingressoRow
 	err := r.DB.WithContext(ctx).Where("id = ?", id).Take(&linha).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return ingresso.Ingresso{}, usecase.ErrNaoEncontrado
+		return ingresso.Ingresso{}, shared.NaoEncontrado("ingresso", id)
 	}
 	if err != nil {
 		return ingresso.Ingresso{}, falhaInfra("buscar ingresso", err)
@@ -79,7 +79,7 @@ func (r Ingressos) buscarPorReserva(ctx context.Context, reservaID string) (ingr
 	var linha ingressoRow
 	err := r.DB.WithContext(ctx).Where("reserva_id = ?", reservaID).Take(&linha).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return ingresso.Ingresso{}, usecase.ErrNaoEncontrado
+		return ingresso.Ingresso{}, shared.NaoEncontrado("ingresso", reservaID)
 	}
 	if err != nil {
 		return ingresso.Ingresso{}, falhaInfra("buscar ingresso por reserva", err)

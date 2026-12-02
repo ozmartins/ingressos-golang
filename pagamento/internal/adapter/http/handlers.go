@@ -3,13 +3,14 @@ package http
 import (
 	"encoding/json"
 	"errors"
-
 	"net/http"
 	"strings"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
+
 	"github.com/oseias/ingressos-golang/pagamento/internal/adapter/http/openapi"
+	"github.com/oseias/ingressos-golang/pagamento/internal/domain/shared"
 	"github.com/oseias/ingressos-golang/pagamento/internal/domain/transacao"
 	"github.com/oseias/ingressos-golang/pagamento/internal/platform/health"
 	"github.com/oseias/ingressos-golang/pagamento/internal/platform/obs"
@@ -130,10 +131,10 @@ func (a *API) consultar(w http.ResponseWriter, r *http.Request) {
 
 	t, err := a.Consulta.Executar(r.Context(), reservaID, sub)
 	switch {
-	case usecase.NaoEncontrada(err):
+	case errors.Is(err, shared.ErrNaoEncontrado):
 
 		responderErro(w, http.StatusNotFound, CodNaoEncontrado, "não há pagamento para essa reserva")
-	case errors.Is(err, usecase.ErrDependenciaIndisponivel):
+	case errors.Is(err, shared.ErrBancoIndisponivel):
 
 		responderErro(w, http.StatusServiceUnavailable, CodIndisponivel, "serviço indisponível no momento")
 	case err != nil:
@@ -171,7 +172,7 @@ func (a *API) escolherForma(w http.ResponseWriter, r *http.Request) {
 
 	t, err := a.Escolha.Executar(r.Context(), reservaID, sub, transacao.FormaPagamento(corpo.FormaPagamento))
 	switch {
-	case usecase.NaoEncontrada(err):
+	case errors.Is(err, shared.ErrNaoEncontrado):
 
 		responderErro(w, http.StatusNotFound, CodNaoEncontrado, "não há pagamento para essa reserva")
 
@@ -191,7 +192,7 @@ func (a *API) escolherForma(w http.ResponseWriter, r *http.Request) {
 		responderErro(w, http.StatusConflict, CodReservaExpirada,
 			"o prazo da reserva venceu e ela não pode mais ser paga")
 
-	case errors.Is(err, usecase.ErrDependenciaIndisponivel):
+	case errors.Is(err, shared.ErrBancoIndisponivel):
 
 		responderErro(w, http.StatusServiceUnavailable, CodIndisponivel, "serviço indisponível no momento")
 

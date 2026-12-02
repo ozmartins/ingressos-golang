@@ -14,7 +14,9 @@ import (
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
+
 	"github.com/oseias/ingressos-golang/notificacao/internal/domain/ingresso"
+	"github.com/oseias/ingressos-golang/notificacao/internal/domain/shared"
 	"github.com/oseias/ingressos-golang/notificacao/internal/platform/health"
 	"github.com/oseias/ingressos-golang/notificacao/internal/usecase"
 )
@@ -38,7 +40,7 @@ func (assinadorFalso) Gerar(id string) string { return "CIN1." + id + ".assinatu
 func (assinadorFalso) Verificar(c string) (string, error) {
 	partes := strings.Split(c, ".")
 	if len(partes) != 3 || partes[0] != "CIN1" || partes[2] != "assinatura" || partes[1] == "" {
-		return "", usecase.ErrNaoEncontrado
+		return "", shared.ErrNaoEncontrado
 	}
 	return partes[1], nil
 }
@@ -81,7 +83,7 @@ func (r *repoMemoria) BuscarPorID(_ context.Context, id string) (ingresso.Ingres
 	}
 	i, ok := r.porID[id]
 	if !ok {
-		return ingresso.Ingresso{}, usecase.ErrNaoEncontrado
+		return ingresso.Ingresso{}, shared.ErrNaoEncontrado
 	}
 	return i, nil
 }

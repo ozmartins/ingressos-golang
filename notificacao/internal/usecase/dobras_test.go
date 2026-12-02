@@ -8,6 +8,7 @@ import (
 
 	"github.com/oseias/ingressos-golang/notificacao/internal/domain/aviso"
 	"github.com/oseias/ingressos-golang/notificacao/internal/domain/ingresso"
+	"github.com/oseias/ingressos-golang/notificacao/internal/domain/shared"
 )
 
 var instanteFixo = time.Date(2026, 8, 29, 21, 35, 12, 0, time.UTC)
@@ -113,7 +114,7 @@ func (r *ingressosFalsos) BuscarPorID(_ context.Context, id string) (ingresso.In
 	r.chamouBuscar = true
 	i, ok := r.porID[id]
 	if !ok {
-		return ingresso.Ingresso{}, ErrNaoEncontrado
+		return ingresso.Ingresso{}, shared.ErrNaoEncontrado
 	}
 	return i, nil
 }

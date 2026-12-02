@@ -5,6 +5,7 @@ import (
 	"errors"
 
 	"github.com/oseias/ingressos-golang/notificacao/internal/domain/ingresso"
+	"github.com/oseias/ingressos-golang/notificacao/internal/domain/shared"
 )
 
 type Veredito int
@@ -62,7 +63,7 @@ func (u ValidarIngresso) Executar(ctx context.Context, codigo string) (Resultado
 
 	i, err := u.Ingressos.BuscarPorID(ctx, id)
 	if err != nil {
-		if errors.Is(err, ErrNaoEncontrado) {
+		if errors.Is(err, shared.ErrNaoEncontrado) {
 			return ResultadoValidacao{Veredito: NaoEncontrado}, nil
 		}
 		return ResultadoValidacao{}, err

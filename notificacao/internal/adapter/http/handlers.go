@@ -3,14 +3,15 @@ package http
 import (
 	"encoding/json"
 	"errors"
-
 	"net/http"
 	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
+
 	"github.com/oseias/ingressos-golang/notificacao/internal/adapter/http/openapi"
+	"github.com/oseias/ingressos-golang/notificacao/internal/domain/shared"
 	"github.com/oseias/ingressos-golang/notificacao/internal/platform/health"
 	"github.com/oseias/ingressos-golang/notificacao/internal/platform/obs"
 	"github.com/oseias/ingressos-golang/notificacao/internal/platform/ratelimit"
@@ -91,7 +92,7 @@ func (a *API) listar(w http.ResponseWriter, r *http.Request) {
 			"O parâmetro status aceita VALIDO, UTILIZADO ou CANCELADO.")
 		return
 	}
-	if errors.Is(err, usecase.ErrDependenciaIndisponivel) {
+	if errors.Is(err, shared.ErrBancoIndisponivel) {
 		problema(w, http.StatusServiceUnavailable, "indisponivel",
 			"Serviço indisponível", "Não foi possível consultar os ingressos agora.")
 		return
@@ -151,7 +152,7 @@ func (a *API) validar(w http.ResponseWriter, r *http.Request) {
 	}
 
 	res, err := a.Validacao.Executar(r.Context(), *pedido.CodigoQR)
-	if errors.Is(err, usecase.ErrDependenciaIndisponivel) {
+	if errors.Is(err, shared.ErrBancoIndisponivel) {
 		problema(w, http.StatusServiceUnavailable, "indisponivel",
 			"Serviço indisponível", "Não foi possível validar o ingresso agora.")
 		return

@@ -12,8 +12,8 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
+	"github.com/oseias/ingressos-golang/notificacao/internal/domain/shared"
 	"github.com/oseias/ingressos-golang/notificacao/internal/platform/obs"
-	"github.com/oseias/ingressos-golang/notificacao/internal/usecase"
 )
 
 const Schema = "notificacao"
@@ -65,5 +65,5 @@ func (b *Banco) Fechar() { _ = b.sql.Close() }
 func (b *Banco) Verificar(ctx context.Context) error { return b.sql.PingContext(ctx) }
 
 func falhaInfra(op string, err error) error {
-	return fmt.Errorf("%w: %s: %w", usecase.ErrDependenciaIndisponivel, op, err)
+	return fmt.Errorf("%w: %s: %w", shared.ErrBancoIndisponivel, op, err)
 }

@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/oseias/ingressos-golang/pagamento/internal/domain/shared"
 	"github.com/oseias/ingressos-golang/pagamento/internal/domain/transacao"
 )
 
@@ -112,7 +113,7 @@ func (r *repoFalso) BuscarPorReserva(_ context.Context, reservaID string) (trans
 	defer r.mu.Unlock()
 	t, ok := r.porReserva[reservaID]
 	if !ok {
-		return transacao.Transacao{}, ErrNaoEncontrada
+		return transacao.Transacao{}, shared.ErrNaoEncontrado
 	}
 	return t, nil
 }
@@ -125,7 +126,7 @@ func (r *repoFalso) Finalizar(_ context.Context, t transacao.Transacao) error {
 	defer r.mu.Unlock()
 	atual, ok := r.porReserva[t.ReservaID]
 	if !ok {
-		return ErrNaoEncontrada
+		return shared.ErrNaoEncontrado
 	}
 	if atual.Status.Final() {
 		return ErrJaFinalizada
@@ -183,7 +184,7 @@ func (r *repoFalso) MarcarAnunciado(_ context.Context, id string, agora time.Tim
 			return nil
 		}
 	}
-	return ErrNaoEncontrada
+	return shared.ErrNaoEncontrado
 }
 
 type adquirenteFalso struct {

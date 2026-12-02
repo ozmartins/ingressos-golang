@@ -2,8 +2,8 @@ package usecase
 
 import (
 	"context"
-	"errors"
 
+	"github.com/oseias/ingressos-golang/pagamento/internal/domain/shared"
 	"github.com/oseias/ingressos-golang/pagamento/internal/domain/transacao"
 )
 
@@ -15,9 +15,7 @@ func (uc ConsultarPagamento) Executar(ctx context.Context, reservaID, usuarioID 
 		return transacao.Transacao{}, err
 	}
 	if t.UsuarioID != usuarioID {
-		return transacao.Transacao{}, ErrNaoEncontrada
+		return transacao.Transacao{}, shared.NaoEncontrado("transacao", reservaID)
 	}
 	return t, nil
 }
-
-func NaoEncontrada(err error) bool { return errors.Is(err, ErrNaoEncontrada) }

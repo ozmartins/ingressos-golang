@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/oseias/ingressos-golang/pagamento/internal/domain/shared"
 	"github.com/oseias/ingressos-golang/pagamento/internal/domain/transacao"
 	"github.com/oseias/ingressos-golang/pagamento/internal/usecase"
 )
@@ -18,10 +19,10 @@ func TestBuscarPorReservaDistingueNaoEncontradoDeInfra(t *testing.T) {
 	t.Run("sem linhas é não encontrado", func(t *testing.T) {
 		repo := NovoRepositorio(abrirBancoFalso(t, comportamento{}))
 		_, err := repo.BuscarPorReserva(ctx, "r1")
-		if !errors.Is(err, usecase.ErrNaoEncontrada) {
+		if !errors.Is(err, shared.ErrNaoEncontrado) {
 			t.Fatalf("queria ErrNaoEncontrada, veio %v", err)
 		}
-		if errors.Is(err, usecase.ErrDependenciaIndisponivel) {
+		if errors.Is(err, shared.ErrBancoIndisponivel) {
 			t.Fatal("não encontrado não pode ser tratado como infra")
 		}
 	})
@@ -29,10 +30,10 @@ func TestBuscarPorReservaDistingueNaoEncontradoDeInfra(t *testing.T) {
 	t.Run("falha do banco é infra", func(t *testing.T) {
 		repo := NovoRepositorio(abrirBancoFalso(t, comportamento{err: errConexao}))
 		_, err := repo.BuscarPorReserva(ctx, "r1")
-		if !errors.Is(err, usecase.ErrDependenciaIndisponivel) || !errors.Is(err, errConexao) {
+		if !errors.Is(err, shared.ErrBancoIndisponivel) || !errors.Is(err, errConexao) {
 			t.Fatalf("queria ErrDependenciaIndisponivel com a causa, veio %v", err)
 		}
-		if errors.Is(err, usecase.ErrNaoEncontrada) {
+		if errors.Is(err, shared.ErrNaoEncontrado) {
 			t.Fatal("infra não pode ser tratada como não encontrado")
 		}
 	})
@@ -86,7 +87,7 @@ func TestFalhaDoBancoNasOperacoesViraInfra(t *testing.T) {
 	for nome, op := range operacoes {
 		t.Run(nome, func(t *testing.T) {
 			err := op()
-			if !errors.Is(err, usecase.ErrDependenciaIndisponivel) || !errors.Is(err, errConexao) {
+			if !errors.Is(err, shared.ErrBancoIndisponivel) || !errors.Is(err, errConexao) {
 				t.Fatalf("queria ErrDependenciaIndisponivel com a causa, veio %v", err)
 			}
 		})

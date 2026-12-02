@@ -1,3 +1,4 @@
+// Package identidade valida os tokens JWT do Keycloak (JWKS, emissor, audiência e papéis).
 package identidade
 
 import (

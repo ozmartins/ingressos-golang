@@ -59,7 +59,7 @@ func (c *CaixaDeSaida) Drenar(ctx context.Context, limite int, publicar func(Fat
 		}
 
 		for _, p := range pendentes {
-			f := FatoNaCaixa{ID: p.ID, MessageID: p.MessageID, RoutingKey: p.RoutingKey, Payload: p.Payload, Traceparent: p.Traceparent, RequestID: p.RequestID}
+			f := FatoNaCaixa(p)
 
 			fato := tx.Model(&outboxRow{}).Where("id = ?", f.ID)
 			if err := publicar(f); err != nil {

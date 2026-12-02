@@ -11,7 +11,8 @@ func TestPermitirEsgotaORajadaEReporComOTempo(t *testing.T) {
 	l := Novo(1, 2)
 	l.agora = func() time.Time { return agora }
 
-	if !l.Permitir("a") || !l.Permitir("a") {
+	primeira, segunda := l.Permitir("a"), l.Permitir("a")
+	if !primeira || !segunda {
 		t.Fatal("a rajada de 2 deveria passar")
 	}
 	if l.Permitir("a") {

@@ -1,3 +1,4 @@
+// Package poltrona define a poltrona de uma sessão, seus tipos e seus estados.
 package poltrona
 
 import (

@@ -1,3 +1,4 @@
+// Package amqp publica no RabbitMQ os eventos do catálogo gravados na caixa de saída.
 package amqp
 
 import (

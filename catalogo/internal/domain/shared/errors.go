@@ -1,3 +1,4 @@
+// Package shared define os erros e tipos compartilhados do domínio do catálogo.
 package shared
 
 import (

@@ -51,16 +51,16 @@ func Conectar(url string) (*Conexao, error) {
 
 	canal, err := conn.Channel()
 	if err != nil {
-		conn.Close()
+		_ = conn.Close()
 		return nil, fmt.Errorf("abrir canal: %w", err)
 	}
 	if err := declararTopologia(canal); err != nil {
-		conn.Close()
+		_ = conn.Close()
 		return nil, err
 	}
 
 	if err := canal.Confirm(false); err != nil {
-		conn.Close()
+		_ = conn.Close()
 		return nil, fmt.Errorf("habilitar confirmações de publicação: %w", err)
 	}
 

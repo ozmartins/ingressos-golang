@@ -1,3 +1,4 @@
+// Package postgres implementa os repositórios do estoque sobre o PostgreSQL (schema estoque), com a caixa de saída transacional.
 package postgres
 
 import (

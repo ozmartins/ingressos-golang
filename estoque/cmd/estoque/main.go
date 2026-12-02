@@ -1,3 +1,4 @@
+// Command estoque sobe o serviço de estoque: REST, consumidores e publicador AMQP, varredura de expiração e observabilidade.
 package main
 
 import (

@@ -1,3 +1,4 @@
+// Package config lê e valida a configuração do serviço a partir do ambiente.
 package config
 
 import (

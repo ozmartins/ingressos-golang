@@ -1,3 +1,4 @@
+// Package catalogo contém as entidades e regras do domínio: filmes, cinemas, salas e sessões.
 package catalogo
 
 import (

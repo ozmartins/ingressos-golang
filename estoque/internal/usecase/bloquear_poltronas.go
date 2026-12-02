@@ -1,3 +1,4 @@
+// Package usecase reúne os casos de uso do estoque e as portas que dependem da infraestrutura.
 package usecase
 
 import (

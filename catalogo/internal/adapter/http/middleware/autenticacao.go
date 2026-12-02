@@ -1,3 +1,4 @@
+// Package middleware reúne os middlewares HTTP do catálogo: autenticação, autorização e recuperação de pânico.
 package middleware
 
 import (

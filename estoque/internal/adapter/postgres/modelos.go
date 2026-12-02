@@ -2,8 +2,6 @@ package postgres
 
 import (
 	"time"
-
-	"github.com/oseias/ingressos-golang/estoque/internal/domain/poltrona"
 )
 
 type poltronaRow struct {
@@ -18,13 +16,6 @@ type poltronaRow struct {
 }
 
 func (poltronaRow) TableName() string { return "poltronas" }
-
-func (r poltronaRow) paraDominio() poltrona.Poltrona {
-	return poltrona.Poltrona{
-		ID: r.ID, SessaoID: r.SessaoID, Fileira: r.Fileira, Numero: r.Numero,
-		Rotulo: r.Rotulo, Tipo: poltrona.Tipo(r.Tipo), Status: poltrona.Status(r.Status),
-	}
-}
 
 type reservaRow struct {
 	ID           string     `gorm:"column:id;primaryKey"`

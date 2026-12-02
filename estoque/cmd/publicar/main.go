@@ -1,3 +1,4 @@
+// Command publicar publica à mão fatos AMQP (sessao.criada, pagamento.*) para testar o estoque isolado.
 package main
 
 import (
@@ -121,7 +122,7 @@ func enviar(routingKey, messageID string, corpo []byte) {
 		fmt.Fprintf(os.Stderr, "conectar ao broker: %v\n", err)
 		os.Exit(1)
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
 	canal, err := conn.Channel()
 	if err != nil {

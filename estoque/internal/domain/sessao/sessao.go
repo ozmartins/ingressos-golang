@@ -1,3 +1,4 @@
+// Package sessao representa a sessão como o estoque a enxerga: preço base, status e início.
 package sessao
 
 import (

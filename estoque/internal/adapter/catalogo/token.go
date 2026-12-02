@@ -66,7 +66,7 @@ func (f *FonteDeToken) Token(ctx context.Context) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("obter token do Keycloak: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	corpo, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 	if err != nil {
 		return "", fmt.Errorf("ler resposta de token: %w", err)

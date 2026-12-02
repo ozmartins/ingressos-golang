@@ -1,3 +1,4 @@
+// Package postgres implementa os repositórios do catálogo sobre o PostgreSQL (schema catalogo).
 package postgres
 
 import (

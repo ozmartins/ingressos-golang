@@ -1,3 +1,4 @@
+// Command catalogo sobe o serviço de catálogo: REST, gRPC, publicador AMQP e a observabilidade.
 package main
 
 import (

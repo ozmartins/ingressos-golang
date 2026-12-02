@@ -1,3 +1,4 @@
+// Package reserva define a reserva de poltronas, seus estados e as transições permitidas.
 package reserva
 
 import (

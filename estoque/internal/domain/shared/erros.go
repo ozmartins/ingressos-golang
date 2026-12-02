@@ -1,3 +1,4 @@
+// Package shared define os erros sentinela do domínio do estoque.
 package shared
 
 import "errors"

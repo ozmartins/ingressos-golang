@@ -1,3 +1,4 @@
+// Package redis guarda o índice de expiração das reservas; perdê-lo atrasa a liberação, mas não causa venda dupla.
 package redis
 
 import (
@@ -25,11 +26,11 @@ func Abrir(ctx context.Context, url string) (*Indice, error) {
 	// Um span por comando, filho do span do contexto. O texto do comando fica de
 	// fora: as chaves levam o id da reserva.
 	if err := redisotel.InstrumentTracing(cliente, redisotel.WithDBStatement(false)); err != nil {
-		cliente.Close()
+		_ = cliente.Close()
 		return nil, fmt.Errorf("instrumentar o redis: %w", err)
 	}
 	if err := cliente.Ping(ctx).Err(); err != nil {
-		cliente.Close()
+		_ = cliente.Close()
 		return nil, fmt.Errorf("redis não respondeu: %w", err)
 	}
 	return &Indice{cliente: cliente}, nil

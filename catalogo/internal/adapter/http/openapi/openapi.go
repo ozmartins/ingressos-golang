@@ -1,3 +1,4 @@
+// Package openapi embute e serve a especificação OpenAPI do catálogo e a página /docs.
 package openapi
 
 import (

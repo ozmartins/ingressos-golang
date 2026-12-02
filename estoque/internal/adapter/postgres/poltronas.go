@@ -25,7 +25,7 @@ func (p *Poltronas) MapaDaSessao(ctx context.Context, sessaoID string) ([]poltro
 	if err != nil {
 		return nil, indisponivel(err)
 	}
-	defer linhas.Close()
+	defer func() { _ = linhas.Close() }()
 
 	var mapa []poltrona.Poltrona
 	for linhas.Next() {

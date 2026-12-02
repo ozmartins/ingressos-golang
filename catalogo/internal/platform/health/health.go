@@ -1,3 +1,4 @@
+// Package health expõe o endpoint de saúde e a sonda usada pelo healthcheck do contêiner.
 package health
 
 import (

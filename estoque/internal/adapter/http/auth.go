@@ -1,3 +1,4 @@
+// Package http é o adaptador REST do estoque: rotas, handlers, autenticação JWT e respostas de erro (Problem Details).
 package http
 
 import (

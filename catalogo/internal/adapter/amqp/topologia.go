@@ -60,17 +60,17 @@ func (c *Conexao) abrir() error {
 	canal, err := conn.Channel()
 
 	if err != nil {
-		conn.Close()
+		_ = conn.Close()
 		return fmt.Errorf("abrir canal: %w", err)
 	}
 
 	if err := canal.ExchangeDeclare(Exchange, "topic", true, false, false, false, nil); err != nil {
-		conn.Close()
+		_ = conn.Close()
 		return fmt.Errorf("declarar exchange %s: %w", Exchange, err)
 	}
 
 	if err := canal.Confirm(false); err != nil {
-		conn.Close()
+		_ = conn.Close()
 		return fmt.Errorf("habilitar confirmações de publicação: %w", err)
 	}
 

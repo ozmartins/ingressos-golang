@@ -1,3 +1,4 @@
+// Package amqp liga o estoque ao RabbitMQ: consumidores idempotentes dos fatos e publicador da caixa de saída.
 package amqp
 
 import (
@@ -34,18 +35,18 @@ func (c *Consumidor) Iniciar(ctx context.Context) error {
 		return err
 	}
 	if err := canal.Qos(c.Prefetch, 0, false); err != nil {
-		canal.Close()
+		_ = canal.Close()
 		return err
 	}
 
 	entregas, err := canal.Consume(c.Fila, "", false, false, false, false, nil)
 	if err != nil {
-		canal.Close()
+		_ = canal.Close()
 		return err
 	}
 
 	go func() {
-		defer canal.Close()
+		defer func() { _ = canal.Close() }()
 		for {
 			select {
 			case <-ctx.Done():

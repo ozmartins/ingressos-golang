@@ -3,6 +3,7 @@ package http
 import (
 	"bytes"
 	"net/http"
+	"strings"
 	"testing"
 	"time"
 
@@ -205,5 +206,28 @@ func TestTokenDaPortariaNaoServeNasRotasDoCliente(t *testing.T) {
 	res, corpo := a.get(t, "/api/v1/ingressos/meus-ingressos", a.portaria(t))
 	if res.StatusCode != http.StatusForbidden {
 		t.Errorf("status = %d, queria 403 (corpo: %s)", res.StatusCode, corpo)
+	}
+}
+
+func TestValidarRejeitaCampoDesconhecidoECorpoGrande(t *testing.T) {
+	a := montarAmbiente(t)
+	i := a.repo.semear(t, "ing-1", usuario1, ingresso.Valido, instanteFixo)
+
+	casos := map[string]string{
+		"campo desconhecido":    `{"codigo_qr":"` + i.CodigoQR + `","extra":1}`,
+		"corpo acima de 64 KiB": `{"codigo_qr":"` + strings.Repeat("a", 65*1024) + `"}`,
+	}
+	for nome, corpo := range casos {
+		t.Run(nome, func(t *testing.T) {
+			res, b := a.postValidar(t, corpo, a.portaria(t))
+			if res.StatusCode != http.StatusUnprocessableEntity {
+				t.Errorf("status = %d, queria 422 (corpo: %s)", res.StatusCode, b)
+			}
+		})
+	}
+
+	// O ingresso não pode ter sido consumido por um pedido recusado.
+	if res, b := a.postValidar(t, `{"codigo_qr":"`+i.CodigoQR+`"}`, a.portaria(t)); res.StatusCode != http.StatusOK {
+		t.Errorf("pedido válido depois das recusas: status = %d, queria 200 (corpo: %s)", res.StatusCode, b)
 	}
 }

@@ -76,6 +76,11 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Erro" }
+        "500":
+          description: Erro interno inesperado (não é falha de infraestrutura nem erro de negócio)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Erro" }
         "503":
           description: Serviço incapaz de consultar o armazenamento
           content:
@@ -137,6 +142,11 @@ paths:
               schema: { $ref: "#/components/schemas/Erro" }
         "429":
           description: Limite de escolhas por segundo, por usuário, excedido (`Retry-After` indica quando tentar de novo).
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Erro" }
+        "500":
+          description: Erro interno inesperado (não é falha de infraestrutura nem erro de negócio)
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Erro" }

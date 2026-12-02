@@ -30,6 +30,7 @@ const (
 	CodFormaJaEscolhida   = "forma-pagamento-ja-escolhida"
 	CodReservaExpirada    = "reserva-expirada"
 	CodMuitasRequisicoes  = "muitas-requisicoes"
+	CodErroInterno        = "erro-interno"
 )
 
 var titulos = map[string]string{
@@ -43,6 +44,7 @@ var titulos = map[string]string{
 	CodFormaJaEscolhida:   "Forma de pagamento já escolhida",
 	CodReservaExpirada:    "Reserva expirada",
 	CodMuitasRequisicoes:  "Muitas requisições",
+	CodErroInterno:        "Erro interno",
 }
 
 type problema struct {
@@ -135,8 +137,7 @@ func (a *API) consultar(w http.ResponseWriter, r *http.Request) {
 
 		responderErro(w, http.StatusServiceUnavailable, CodIndisponivel, "serviço indisponível no momento")
 	case err != nil:
-
-		responderErro(w, http.StatusServiceUnavailable, CodIndisponivel, "serviço indisponível no momento")
+		responderErro(w, http.StatusInternalServerError, CodErroInterno, "erro interno")
 	default:
 		responderJSON(w, http.StatusOK, paraResposta(t))
 	}
@@ -195,8 +196,7 @@ func (a *API) escolherForma(w http.ResponseWriter, r *http.Request) {
 		responderErro(w, http.StatusServiceUnavailable, CodIndisponivel, "serviço indisponível no momento")
 
 	case err != nil:
-
-		responderErro(w, http.StatusServiceUnavailable, CodIndisponivel, "serviço indisponível no momento")
+		responderErro(w, http.StatusInternalServerError, CodErroInterno, "erro interno")
 
 	default:
 		responderJSON(w, http.StatusAccepted, paraResposta(t))

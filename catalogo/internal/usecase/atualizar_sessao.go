@@ -8,9 +8,9 @@ import (
 )
 
 type AtualizarSessao struct {
-	Sessoes SessaoRepository
-	Filmes  FilmeRepository
-	Salas   SalaRepository
+	Sessoes RepositorioSessao
+	Filmes  RepositorioFilme
+	Salas   RepositorioSala
 	GerarID func() string
 	Agora   func() time.Time
 }

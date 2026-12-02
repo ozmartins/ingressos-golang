@@ -7,7 +7,7 @@ import (
 )
 
 type CriarFilme struct {
-	Repo    FilmeRepository
+	Repo    RepositorioFilme
 	GerarID func() string
 }
 

@@ -3,7 +3,7 @@ package usecase
 import "context"
 
 type RemoverFilme struct {
-	Repo FilmeRepository
+	Repo RepositorioFilme
 }
 
 func (uc RemoverFilme) Executar(ctx context.Context, filmeID string) error {

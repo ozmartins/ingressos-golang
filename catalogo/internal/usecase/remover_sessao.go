@@ -6,7 +6,7 @@ import (
 )
 
 type RemoverSessao struct {
-	Repo  SessaoRepository
+	Repo  RepositorioSessao
 	Agora func() time.Time
 }
 

@@ -12,7 +12,7 @@ type FiltroFilmes struct {
 	Status *catalogo.StatusFilme
 }
 
-type FilmeRepository interface {
+type RepositorioFilme interface {
 	Listar(ctx context.Context, filtro FiltroFilmes, publicos []catalogo.StatusFilme, req shared.PageRequest) (shared.Page[catalogo.Filme], error)
 	BuscarPorID(ctx context.Context, filmeID string) (catalogo.Filme, error)
 	Criar(ctx context.Context, f catalogo.Filme) error
@@ -24,7 +24,7 @@ type FiltroCinemas struct {
 	Ativo *bool
 }
 
-type CinemaRepository interface {
+type RepositorioCinema interface {
 	Listar(ctx context.Context, filtro FiltroCinemas, req shared.PageRequest) (shared.Page[catalogo.Cinema], error)
 	BuscarPorID(ctx context.Context, cinemaID string) (catalogo.Cinema, error)
 	Criar(ctx context.Context, c catalogo.Cinema) error
@@ -38,7 +38,7 @@ type FiltroSalas struct {
 	Ativo    *bool
 }
 
-type SalaRepository interface {
+type RepositorioSala interface {
 	Listar(ctx context.Context, filtro FiltroSalas, req shared.PageRequest) (shared.Page[catalogo.Sala], error)
 	BuscarPorID(ctx context.Context, salaID string) (catalogo.Sala, error)
 	Criar(ctx context.Context, s catalogo.Sala) error
@@ -65,7 +65,7 @@ type FatoPendente struct {
 	Payload    []byte
 }
 
-type SessaoRepository interface {
+type RepositorioSessao interface {
 	Consultar(ctx context.Context, filtro FiltroSessoes, req shared.PageRequest) (shared.Page[catalogo.SessaoDetalhada], error)
 	BuscarPorID(ctx context.Context, sessaoID string) (catalogo.Sessao, error)
 	Criar(ctx context.Context, s catalogo.Sessao, fato FatoPendente) error

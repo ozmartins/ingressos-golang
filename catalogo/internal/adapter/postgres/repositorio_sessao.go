@@ -13,9 +13,9 @@ import (
 	"github.com/oseias/ingressos-golang/catalogo/internal/usecase"
 )
 
-type SessaoRepository struct{ banco *Banco }
+type RepositorioSessao struct{ banco *Banco }
 
-func NovoSessaoRepository(b *Banco) *SessaoRepository { return &SessaoRepository{banco: b} }
+func NovoRepositorioSessao(b *Banco) *RepositorioSessao { return &RepositorioSessao{banco: b} }
 
 func statusVisiveis() []string {
 	visiveis := make([]string, len(catalogo.StatusVisiveisNaGrade))
@@ -57,7 +57,7 @@ func (r sessaoDetalhadaRow) paraDominio() (catalogo.SessaoDetalhada, error) {
 	}, nil
 }
 
-func (r *SessaoRepository) consultaDaGrade(ctx context.Context, filtro usecase.FiltroSessoes) *gorm.DB {
+func (r *RepositorioSessao) consultaDaGrade(ctx context.Context, filtro usecase.FiltroSessoes) *gorm.DB {
 	base := r.banco.conn(ctx).
 		Table("sessoes AS s").
 		Joins("JOIN filmes f ON f.id = s.filme_id").
@@ -78,7 +78,7 @@ func (r *SessaoRepository) consultaDaGrade(ctx context.Context, filtro usecase.F
 	return base
 }
 
-func (r *SessaoRepository) Consultar(
+func (r *RepositorioSessao) Consultar(
 	ctx context.Context,
 	filtro usecase.FiltroSessoes,
 	req shared.PageRequest,
@@ -93,7 +93,7 @@ func (r *SessaoRepository) Consultar(
 	return pagina, nil
 }
 
-func (r *SessaoRepository) avisarSobreSessoesOrfas(ctx context.Context, filtro usecase.FiltroSessoes, totalResolvido int) {
+func (r *RepositorioSessao) avisarSobreSessoesOrfas(ctx context.Context, filtro usecase.FiltroSessoes, totalResolvido int) {
 	if filtro.CinemaID != "" || filtro.Data != nil || filtro.FilmeID != "" {
 		return
 	}
@@ -103,7 +103,7 @@ func (r *SessaoRepository) avisarSobreSessoesOrfas(ctx context.Context, filtro u
 	}
 }
 
-func (r *SessaoRepository) Criar(ctx context.Context, s catalogo.Sessao, fato usecase.FatoPendente) error {
+func (r *RepositorioSessao) Criar(ctx context.Context, s catalogo.Sessao, fato usecase.FatoPendente) error {
 	return r.banco.EmTransacao(ctx, func(tx *gorm.DB) error {
 		linha := sessaoParaLinha(s)
 		if err := tx.Create(&linha).Error; err != nil {
@@ -113,7 +113,7 @@ func (r *SessaoRepository) Criar(ctx context.Context, s catalogo.Sessao, fato us
 	})
 }
 
-func (r *SessaoRepository) Atualizar(ctx context.Context, s catalogo.Sessao, fato usecase.FatoPendente) error {
+func (r *RepositorioSessao) Atualizar(ctx context.Context, s catalogo.Sessao, fato usecase.FatoPendente) error {
 	return r.banco.EmTransacao(ctx, func(tx *gorm.DB) error {
 		res := tx.Model(&sessaoRow{}).Where("id = ?", s.ID).Updates(map[string]any{
 			"filme_id": s.FilmeID, "sala_id": s.SalaID, "data_hora_inicio": s.DataHoraInicio,
@@ -130,7 +130,7 @@ func (r *SessaoRepository) Atualizar(ctx context.Context, s catalogo.Sessao, fat
 	})
 }
 
-func (r *SessaoRepository) Cancelar(ctx context.Context, sessaoID string, fato usecase.FatoPendente) error {
+func (r *RepositorioSessao) Cancelar(ctx context.Context, sessaoID string, fato usecase.FatoPendente) error {
 	return r.banco.EmTransacao(ctx, func(tx *gorm.DB) error {
 		res := tx.Model(&sessaoRow{}).Where("id = ?", sessaoID).Updates(map[string]any{
 			"status": string(catalogo.SessaoCancelada), "atualizado_em": gormAgora,
@@ -145,7 +145,7 @@ func (r *SessaoRepository) Cancelar(ctx context.Context, sessaoID string, fato u
 	})
 }
 
-func (r *SessaoRepository) SalaOcupada(
+func (r *RepositorioSessao) SalaOcupada(
 	ctx context.Context,
 	salaID string,
 	inicio, fim time.Time,
@@ -165,7 +165,7 @@ func (r *SessaoRepository) SalaOcupada(
 	return ocupada, nil
 }
 
-func (r *SessaoRepository) BuscarPorID(ctx context.Context, sessaoID string) (catalogo.Sessao, error) {
+func (r *RepositorioSessao) BuscarPorID(ctx context.Context, sessaoID string) (catalogo.Sessao, error) {
 	var linhas []sessaoRow
 	if err := r.banco.conn(ctx).Where("id = ?", sessaoID).Limit(1).Find(&linhas).Error; err != nil {
 		return catalogo.Sessao{}, fmt.Errorf("buscando sessão: %w", err)

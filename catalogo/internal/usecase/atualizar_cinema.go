@@ -8,7 +8,7 @@ import (
 )
 
 type AtualizarCinema struct {
-	Repo CinemaRepository
+	Repo RepositorioCinema
 }
 
 func (uc AtualizarCinema) Executar(ctx context.Context, cinemaID string, dados catalogo.DadosCinema) (catalogo.Cinema, error) {

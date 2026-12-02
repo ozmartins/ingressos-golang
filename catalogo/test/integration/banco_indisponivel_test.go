@@ -50,7 +50,7 @@ func TestBancoForaDoArViraErroDeIndisponibilidade(t *testing.T) {
 	}
 
 	t.Run("leitura fora de transação", func(t *testing.T) {
-		_, err := pgadapter.NovoFilmeRepository(efemero).BuscarPorID(ctx, "c394c8b3-76a1-4328-b803-02f5923b7a15")
+		_, err := pgadapter.NovoRepositorioFilme(efemero).BuscarPorID(ctx, "c394c8b3-76a1-4328-b803-02f5923b7a15")
 		if !errors.Is(err, shared.ErrBancoIndisponivel) {
 			t.Fatalf("esperava ErrBancoIndisponivel, obteve: %v", err)
 		}
@@ -60,7 +60,7 @@ func TestBancoForaDoArViraErroDeIndisponibilidade(t *testing.T) {
 	})
 
 	t.Run("escrita em transação", func(t *testing.T) {
-		err := pgadapter.NovoSessaoRepository(efemero).Cancelar(ctx,
+		err := pgadapter.NovoRepositorioSessao(efemero).Cancelar(ctx,
 			"00000000-0000-4000-8000-000000000001", usecase.FatoPendente{MessageID: "m", RoutingKey: "sessao.cancelada"})
 		if !errors.Is(err, shared.ErrBancoIndisponivel) {
 			t.Fatalf("esperava ErrBancoIndisponivel, obteve: %v", err)
@@ -68,7 +68,7 @@ func TestBancoForaDoArViraErroDeIndisponibilidade(t *testing.T) {
 	})
 
 	t.Run("listagem paginada", func(t *testing.T) {
-		_, err := pgadapter.NovoFilmeRepository(efemero).Listar(ctx, usecase.FiltroFilmes{},
+		_, err := pgadapter.NovoRepositorioFilme(efemero).Listar(ctx, usecase.FiltroFilmes{},
 			[]catalogo.StatusFilme{catalogo.StatusForaDeCartaz}, pagina(t, 1, 20))
 		if !errors.Is(err, shared.ErrBancoIndisponivel) {
 			t.Fatalf("esperava ErrBancoIndisponivel, obteve: %v", err)

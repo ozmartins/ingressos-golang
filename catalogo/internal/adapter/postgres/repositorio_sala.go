@@ -12,9 +12,9 @@ import (
 
 const indiceNumeroDaSalaAtiva = "idx_salas_cinema_numero_ativa"
 
-type SalaRepository struct{ banco *Banco }
+type RepositorioSala struct{ banco *Banco }
 
-func NovoSalaRepository(b *Banco) *SalaRepository { return &SalaRepository{banco: b} }
+func NovoRepositorioSala(b *Banco) *RepositorioSala { return &RepositorioSala{banco: b} }
 
 type fileiraJSON struct {
 	Fileira  string `json:"fileira"`
@@ -55,7 +55,7 @@ func layoutParaJSON(l catalogo.LayoutSala) ([]byte, error) {
 	return json.Marshal(fileiras)
 }
 
-func (r *SalaRepository) Listar(
+func (r *RepositorioSala) Listar(
 	ctx context.Context,
 	filtro usecase.FiltroSalas,
 	req shared.PageRequest,
@@ -70,7 +70,7 @@ func (r *SalaRepository) Listar(
 	return consultarPaginado(base, "", "cinema_id, numero, id", req, salaRow.paraDominio)
 }
 
-func (r *SalaRepository) BuscarPorID(ctx context.Context, salaID string) (catalogo.Sala, error) {
+func (r *RepositorioSala) BuscarPorID(ctx context.Context, salaID string) (catalogo.Sala, error) {
 	var linhas []salaRow
 	if err := r.banco.conn(ctx).Where("id = ?", salaID).Limit(1).Find(&linhas).Error; err != nil {
 		return catalogo.Sala{}, fmt.Errorf("lendo sala: %w", err)
@@ -81,7 +81,7 @@ func (r *SalaRepository) BuscarPorID(ctx context.Context, salaID string) (catalo
 	return linhas[0].paraDominio()
 }
 
-func (r *SalaRepository) Criar(ctx context.Context, s catalogo.Sala) error {
+func (r *RepositorioSala) Criar(ctx context.Context, s catalogo.Sala) error {
 	layout, err := layoutParaJSON(s.Layout)
 	if err != nil {
 		return fmt.Errorf("inserindo sala: %w", err)
@@ -94,7 +94,7 @@ func (r *SalaRepository) Criar(ctx context.Context, s catalogo.Sala) error {
 	return nil
 }
 
-func (r *SalaRepository) Atualizar(ctx context.Context, s catalogo.Sala) error {
+func (r *RepositorioSala) Atualizar(ctx context.Context, s catalogo.Sala) error {
 	layout, err := layoutParaJSON(s.Layout)
 	if err != nil {
 		return fmt.Errorf("atualizando sala: %w", err)
@@ -112,7 +112,7 @@ func (r *SalaRepository) Atualizar(ctx context.Context, s catalogo.Sala) error {
 	return nil
 }
 
-func (r *SalaRepository) Desativar(ctx context.Context, salaID string) error {
+func (r *RepositorioSala) Desativar(ctx context.Context, salaID string) error {
 	res := r.banco.conn(ctx).Model(&salaRow{}).Where("id = ?", salaID).Updates(map[string]any{
 		"ativo": false, "atualizado_em": gormAgora,
 	})
@@ -125,7 +125,7 @@ func (r *SalaRepository) Desativar(ctx context.Context, salaID string) error {
 	return nil
 }
 
-func (r *SalaRepository) NumeroEmUso(ctx context.Context, cinemaID string, numero int, excetoID string) (bool, error) {
+func (r *RepositorioSala) NumeroEmUso(ctx context.Context, cinemaID string, numero int, excetoID string) (bool, error) {
 	var n int64
 	err := r.banco.conn(ctx).Model(&salaRow{}).
 		Where("cinema_id = ? AND numero = ? AND ativo AND id <> ?", cinemaID, numero, excetoID).

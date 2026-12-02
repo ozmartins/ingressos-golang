@@ -7,8 +7,8 @@ import (
 )
 
 type AtualizarSala struct {
-	Cinemas CinemaRepository
-	Salas   SalaRepository
+	Cinemas RepositorioCinema
+	Salas   RepositorioSala
 }
 
 func (uc AtualizarSala) Executar(ctx context.Context, salaID string, dados catalogo.DadosSala) (catalogo.Sala, error) {

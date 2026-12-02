@@ -55,7 +55,7 @@ func TestConsultasUsamOsIndices(t *testing.T) {
 		{
 			nome: "filmes por situação",
 			acao: func() error {
-				_, err := pgadapter.NovoFilmeRepository(observado).Listar(ctx, usecase.FiltroFilmes{}, publicos, req)
+				_, err := pgadapter.NovoRepositorioFilme(observado).Listar(ctx, usecase.FiltroFilmes{}, publicos, req)
 				return err
 			},
 			indice: "idx_filmes_titulo_id",
@@ -64,7 +64,7 @@ func TestConsultasUsamOsIndices(t *testing.T) {
 		{
 			nome: "salas de um cinema",
 			acao: func() error {
-				_, err := pgadapter.NovoSalaRepository(observado).Listar(ctx, usecase.FiltroSalas{CinemaID: cinemaID}, req)
+				_, err := pgadapter.NovoRepositorioSala(observado).Listar(ctx, usecase.FiltroSalas{CinemaID: cinemaID}, req)
 				return err
 			},
 			indice: "idx_salas_cinema_numero_id",
@@ -73,7 +73,7 @@ func TestConsultasUsamOsIndices(t *testing.T) {
 		{
 			nome: "grade de sessões",
 			acao: func() error {
-				_, err := pgadapter.NovoSessaoRepository(observado).Consultar(ctx, usecase.FiltroSessoes{}, req)
+				_, err := pgadapter.NovoRepositorioSessao(observado).Consultar(ctx, usecase.FiltroSessoes{}, req)
 				return err
 			},
 			indice: "idx_sessoes_inicio_id",
@@ -82,7 +82,7 @@ func TestConsultasUsamOsIndices(t *testing.T) {
 		{
 			nome: "grade filtrada por filme",
 			acao: func() error {
-				_, err := pgadapter.NovoSessaoRepository(observado).Consultar(ctx, usecase.FiltroSessoes{FilmeID: filmeID}, req)
+				_, err := pgadapter.NovoRepositorioSessao(observado).Consultar(ctx, usecase.FiltroSessoes{FilmeID: filmeID}, req)
 				return err
 			},
 			indice: "idx_sessoes_filme_inicio",

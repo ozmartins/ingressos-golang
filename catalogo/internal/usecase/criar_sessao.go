@@ -27,9 +27,9 @@ type PoltronaNoFato struct {
 }
 
 type CriarSessao struct {
-	Sessoes SessaoRepository
-	Filmes  FilmeRepository
-	Salas   SalaRepository
+	Sessoes RepositorioSessao
+	Filmes  RepositorioFilme
+	Salas   RepositorioSala
 	GerarID func() string
 	Agora   func() time.Time
 }
@@ -87,9 +87,9 @@ func (uc CriarSessao) anunciar(ctx context.Context, sessao catalogo.Sessao, sala
 
 func conferirGrade(
 	ctx context.Context,
-	filmes FilmeRepository,
-	salas SalaRepository,
-	sessoes SessaoRepository,
+	filmes RepositorioFilme,
+	salas RepositorioSala,
+	sessoes RepositorioSessao,
 	sessao catalogo.Sessao,
 	excetoID string,
 ) (catalogo.Sala, error) {

@@ -7,7 +7,7 @@ import (
 )
 
 type BuscarSessao struct {
-	Repo SessaoRepository
+	Repo RepositorioSessao
 }
 
 func (uc BuscarSessao) Executar(ctx context.Context, sessaoID string) (catalogo.Sessao, error) {

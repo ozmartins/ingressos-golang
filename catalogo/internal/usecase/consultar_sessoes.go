@@ -8,7 +8,7 @@ import (
 )
 
 type ConsultarSessoes struct {
-	Repo SessaoRepository
+	Repo RepositorioSessao
 }
 
 func (uc ConsultarSessoes) Executar(ctx context.Context, filtro FiltroSessoes, req shared.PageRequest) (shared.Page[catalogo.SessaoDetalhada], error) {

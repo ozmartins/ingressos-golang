@@ -16,7 +16,7 @@ import (
 
 func TestSessaoRecusadaNaoDeixaFatoNaCaixa(t *testing.T) {
 	carregarFixtures(t)
-	repo := pgadapter.NovoSessaoRepository(banco)
+	repo := pgadapter.NovoRepositorioSessao(banco)
 	ctx := context.Background()
 	const id = "e0000000-0000-4000-8000-0000000000f1"
 
@@ -42,7 +42,7 @@ func TestSessaoRecusadaNaoDeixaFatoNaCaixa(t *testing.T) {
 
 func TestCaixaDeSaidaDrenaEMarcaOFatoPublicado(t *testing.T) {
 	carregarFixtures(t)
-	repo := pgadapter.NovoSessaoRepository(banco)
+	repo := pgadapter.NovoRepositorioSessao(banco)
 	caixa := pgadapter.NovaCaixaDeSaida(banco)
 	ctx := context.Background()
 	const id = "e0000000-0000-4000-8000-0000000000f2"
@@ -86,7 +86,7 @@ func TestCaixaDeSaidaDrenaEMarcaOFatoPublicado(t *testing.T) {
 
 func TestCaixaDeSaidaMantemOFatoQuandoAPublicacaoFalha(t *testing.T) {
 	carregarFixtures(t)
-	repo := pgadapter.NovoSessaoRepository(banco)
+	repo := pgadapter.NovoRepositorioSessao(banco)
 	caixa := pgadapter.NovaCaixaDeSaida(banco)
 	ctx := context.Background()
 	const id = "e0000000-0000-4000-8000-0000000000f3"

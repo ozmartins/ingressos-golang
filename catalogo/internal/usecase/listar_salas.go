@@ -8,8 +8,8 @@ import (
 )
 
 type ListarSalas struct {
-	Cinemas CinemaRepository
-	Salas   SalaRepository
+	Cinemas RepositorioCinema
+	Salas   RepositorioSala
 }
 
 func (uc ListarSalas) Executar(ctx context.Context, filtro FiltroSalas, req shared.PageRequest) (shared.Page[catalogo.Sala], error) {

@@ -16,7 +16,7 @@ func TestConsultasRefletemAlteracaoImediatamente(t *testing.T) {
 	carregarFixtures(t)
 	ctx := context.Background()
 
-	filmes := usecase.ListarFilmes{Repo: pgadapter.NovoFilmeRepository(banco)}
+	filmes := usecase.ListarFilmes{Repo: pgadapter.NovoRepositorioFilme(banco)}
 
 	antes, err := filmes.Executar(ctx, usecase.FiltroFilmes{}, pagina(t, 1, 20))
 	if err != nil {

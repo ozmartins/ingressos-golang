@@ -7,7 +7,7 @@ import (
 )
 
 type BuscarSala struct {
-	Salas SalaRepository
+	Salas RepositorioSala
 }
 
 func (uc BuscarSala) Executar(ctx context.Context, salaID string) (catalogo.Sala, error) {

@@ -8,7 +8,7 @@ import (
 )
 
 type ListarCinemas struct {
-	Repo CinemaRepository
+	Repo RepositorioCinema
 }
 
 func (uc ListarCinemas) Executar(ctx context.Context, filtro FiltroCinemas, req shared.PageRequest) (shared.Page[catalogo.Cinema], error) {

@@ -8,8 +8,8 @@ import (
 )
 
 type CriarSala struct {
-	Cinemas CinemaRepository
-	Salas   SalaRepository
+	Cinemas RepositorioCinema
+	Salas   RepositorioSala
 	GerarID func() string
 }
 
@@ -29,8 +29,8 @@ func (uc CriarSala) Executar(ctx context.Context, dados catalogo.DadosSala) (cat
 
 func conferirCinemaELiberdadeDoNumero(
 	ctx context.Context,
-	cinemas CinemaRepository,
-	salas SalaRepository,
+	cinemas RepositorioCinema,
+	salas RepositorioSala,
 	sala catalogo.Sala,
 	excetoID string,
 ) error {

@@ -3,7 +3,7 @@ package usecase
 import "context"
 
 type RemoverSala struct {
-	Salas SalaRepository
+	Salas RepositorioSala
 }
 
 func (uc RemoverSala) Executar(ctx context.Context, salaID string) error {

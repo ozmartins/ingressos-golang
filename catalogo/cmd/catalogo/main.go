@@ -108,10 +108,10 @@ func executar() error {
 
 	defer broker.Fechar()
 
-	filmes := postgres.NovoFilmeRepository(banco)
-	cinemas := postgres.NovoCinemaRepository(banco)
-	salas := postgres.NovoSalaRepository(banco)
-	sessoes := postgres.NovoSessaoRepository(banco)
+	filmes := postgres.NovoRepositorioFilme(banco)
+	cinemas := postgres.NovoRepositorioCinema(banco)
+	salas := postgres.NovoRepositorioSala(banco)
+	sessoes := postgres.NovoRepositorioSessao(banco)
 	caixa := postgres.NovaCaixaDeSaida(banco)
 
 	publicador := &adaptadoramqp.Publicador{

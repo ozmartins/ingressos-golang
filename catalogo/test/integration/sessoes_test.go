@@ -21,7 +21,7 @@ const (
 
 func consultar(t *testing.T, filtro usecase.FiltroSessoes, req shared.PageRequest) shared.Page[catalogo.SessaoDetalhada] {
 	t.Helper()
-	uc := usecase.ConsultarSessoes{Repo: pgadapter.NovoSessaoRepository(banco)}
+	uc := usecase.ConsultarSessoes{Repo: pgadapter.NovoRepositorioSessao(banco)}
 	p, err := uc.Executar(context.Background(), filtro, req)
 	if err != nil {
 		t.Fatal(err)
@@ -159,7 +159,7 @@ func TestSessaoOrfaEhOmitidaSemDerrubarAGrade(t *testing.T) {
 
 func TestBuscarSessaoPorID(t *testing.T) {
 	carregarFixtures(t)
-	repo := pgadapter.NovoSessaoRepository(banco)
+	repo := pgadapter.NovoRepositorioSessao(banco)
 
 	s, err := repo.BuscarPorID(context.Background(), "e1b2c3d4-0000-4000-8000-000000000001")
 	if err != nil {

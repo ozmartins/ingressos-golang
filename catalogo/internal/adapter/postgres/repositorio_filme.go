@@ -9,9 +9,9 @@ import (
 	"github.com/oseias/ingressos-golang/catalogo/internal/usecase"
 )
 
-type FilmeRepository struct{ banco *Banco }
+type RepositorioFilme struct{ banco *Banco }
 
-func NovoFilmeRepository(b *Banco) *FilmeRepository { return &FilmeRepository{banco: b} }
+func NovoRepositorioFilme(b *Banco) *RepositorioFilme { return &RepositorioFilme{banco: b} }
 
 func (r filmeRow) paraDominio() (catalogo.Filme, error) {
 	f := catalogo.Filme{
@@ -25,7 +25,7 @@ func (r filmeRow) paraDominio() (catalogo.Filme, error) {
 	return f, nil
 }
 
-func (r *FilmeRepository) Listar(
+func (r *RepositorioFilme) Listar(
 	ctx context.Context,
 	filtro usecase.FiltroFilmes,
 	publicos []catalogo.StatusFilme,
@@ -45,7 +45,7 @@ func (r *FilmeRepository) Listar(
 	return consultarPaginado(base, "", "titulo, id", req, filmeRow.paraDominio)
 }
 
-func (r *FilmeRepository) BuscarPorID(ctx context.Context, filmeID string) (catalogo.Filme, error) {
+func (r *RepositorioFilme) BuscarPorID(ctx context.Context, filmeID string) (catalogo.Filme, error) {
 	var linhas []filmeRow
 	if err := r.banco.conn(ctx).Where("id = ?", filmeID).Limit(1).Find(&linhas).Error; err != nil {
 		return catalogo.Filme{}, fmt.Errorf("lendo filme: %w", err)
@@ -56,7 +56,7 @@ func (r *FilmeRepository) BuscarPorID(ctx context.Context, filmeID string) (cata
 	return linhas[0].paraDominio()
 }
 
-func (r *FilmeRepository) Criar(ctx context.Context, f catalogo.Filme) error {
+func (r *RepositorioFilme) Criar(ctx context.Context, f catalogo.Filme) error {
 	linha := filmeRow{
 		ID: f.ID, Titulo: f.Titulo, Sinopse: f.Sinopse, DuracaoMinutos: f.DuracaoMinutos,
 		ClassificacaoEtaria: f.ClassificacaoEtaria, Genero: f.Genero, ImagemURL: f.ImagemURL,
@@ -68,7 +68,7 @@ func (r *FilmeRepository) Criar(ctx context.Context, f catalogo.Filme) error {
 	return nil
 }
 
-func (r *FilmeRepository) Atualizar(ctx context.Context, f catalogo.Filme) error {
+func (r *RepositorioFilme) Atualizar(ctx context.Context, f catalogo.Filme) error {
 	res := r.banco.conn(ctx).Model(&filmeRow{}).Where("id = ?", f.ID).Updates(map[string]any{
 		"titulo": f.Titulo, "sinopse": f.Sinopse, "duracao_minutos": f.DuracaoMinutos,
 		"classificacao_etaria": f.ClassificacaoEtaria, "genero": f.Genero,
@@ -84,7 +84,7 @@ func (r *FilmeRepository) Atualizar(ctx context.Context, f catalogo.Filme) error
 	return nil
 }
 
-func (r *FilmeRepository) MarcarForaDeCartaz(ctx context.Context, filmeID string) error {
+func (r *RepositorioFilme) MarcarForaDeCartaz(ctx context.Context, filmeID string) error {
 	res := r.banco.conn(ctx).Model(&filmeRow{}).Where("id = ?", filmeID).Updates(map[string]any{
 		"status": string(catalogo.StatusForaDeCartaz), "atualizado_em": gormAgora,
 	})

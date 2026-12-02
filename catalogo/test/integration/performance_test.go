@@ -87,10 +87,10 @@ func TestDesempenhoDasConsultasPaginadas(t *testing.T) {
 		t.Run(fmt.Sprintf("fator-%d", c.fator), func(t *testing.T) {
 			carregarVolume(t, c.fator)
 
-			filmes := pgadapter.NovoFilmeRepository(banco)
-			cinemas := pgadapter.NovoCinemaRepository(banco)
-			salas := pgadapter.NovoSalaRepository(banco)
-			sessoes := pgadapter.NovoSessaoRepository(banco)
+			filmes := pgadapter.NovoRepositorioFilme(banco)
+			cinemas := pgadapter.NovoRepositorioCinema(banco)
+			salas := pgadapter.NovoRepositorioSala(banco)
+			sessoes := pgadapter.NovoRepositorioSessao(banco)
 
 			var cinemaID string
 			if err := pool.QueryRowContext(ctx, `SELECT id FROM cinemas LIMIT 1`).Scan(&cinemaID); err != nil {

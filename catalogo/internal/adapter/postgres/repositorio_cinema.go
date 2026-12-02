@@ -10,9 +10,9 @@ import (
 	"github.com/oseias/ingressos-golang/catalogo/internal/usecase"
 )
 
-type CinemaRepository struct{ banco *Banco }
+type RepositorioCinema struct{ banco *Banco }
 
-func NovoCinemaRepository(b *Banco) *CinemaRepository { return &CinemaRepository{banco: b} }
+func NovoRepositorioCinema(b *Banco) *RepositorioCinema { return &RepositorioCinema{banco: b} }
 
 func (r cinemaRow) paraDominio() (catalogo.Cinema, error) {
 	logo := ""
@@ -33,7 +33,7 @@ func logoOuNulo(logo string) *string {
 	return &logo
 }
 
-func (r *CinemaRepository) Listar(
+func (r *RepositorioCinema) Listar(
 	ctx context.Context,
 	filtro usecase.FiltroCinemas,
 	req shared.PageRequest,
@@ -45,7 +45,7 @@ func (r *CinemaRepository) Listar(
 	return consultarPaginado(base, "", "nome, id", req, cinemaRow.paraDominio)
 }
 
-func (r *CinemaRepository) BuscarPorID(ctx context.Context, cinemaID string) (catalogo.Cinema, error) {
+func (r *RepositorioCinema) BuscarPorID(ctx context.Context, cinemaID string) (catalogo.Cinema, error) {
 	var linhas []cinemaRow
 	if err := r.banco.conn(ctx).Where("id = ?", cinemaID).Limit(1).Find(&linhas).Error; err != nil {
 		return catalogo.Cinema{}, fmt.Errorf("lendo cinema: %w", err)
@@ -56,7 +56,7 @@ func (r *CinemaRepository) BuscarPorID(ctx context.Context, cinemaID string) (ca
 	return linhas[0].paraDominio()
 }
 
-func (r *CinemaRepository) Criar(ctx context.Context, c catalogo.Cinema) error {
+func (r *RepositorioCinema) Criar(ctx context.Context, c catalogo.Cinema) error {
 	linha := cinemaRow{ID: c.ID, Nome: c.Nome, Cidade: c.Cidade, Estado: c.Estado,
 		Endereco: c.Endereco, LogoURL: logoOuNulo(c.LogoURL), Ativo: c.Ativo}
 	if err := r.banco.conn(ctx).Create(&linha).Error; err != nil {
@@ -65,7 +65,7 @@ func (r *CinemaRepository) Criar(ctx context.Context, c catalogo.Cinema) error {
 	return nil
 }
 
-func (r *CinemaRepository) Atualizar(ctx context.Context, c catalogo.Cinema) error {
+func (r *RepositorioCinema) Atualizar(ctx context.Context, c catalogo.Cinema) error {
 	res := r.banco.conn(ctx).Model(&cinemaRow{}).Where("id = ?", c.ID).Updates(map[string]any{
 		"nome": c.Nome, "cidade": c.Cidade, "estado": c.Estado, "endereco": c.Endereco,
 		"logo_url": logoOuNulo(c.LogoURL), "ativo": c.Ativo, "atualizado_em": gormAgora,
@@ -79,7 +79,7 @@ func (r *CinemaRepository) Atualizar(ctx context.Context, c catalogo.Cinema) err
 	return nil
 }
 
-func (r *CinemaRepository) Desativar(ctx context.Context, cinemaID string) error {
+func (r *RepositorioCinema) Desativar(ctx context.Context, cinemaID string) error {
 	res := r.banco.conn(ctx).Model(&cinemaRow{}).Where("id = ?", cinemaID).Updates(map[string]any{
 		"ativo": false, "atualizado_em": gormAgora,
 	})
@@ -92,7 +92,7 @@ func (r *CinemaRepository) Desativar(ctx context.Context, cinemaID string) error
 	return nil
 }
 
-func (r *CinemaRepository) Existe(ctx context.Context, cinemaID string) (bool, error) {
+func (r *RepositorioCinema) Existe(ctx context.Context, cinemaID string) (bool, error) {
 	var n int64
 	if err := r.banco.conn(ctx).Model(&cinemaRow{}).Where("id = ?", cinemaID).Count(&n).Error; err != nil {
 		return false, fmt.Errorf("verificando cinema: %w", err)

@@ -16,9 +16,7 @@ func (uc CancelarReserva) Executar(ctx context.Context, fila, messageID, reserva
 
 	switch resultado {
 	case TransicaoAplicada:
-		if uc.Prazo != nil {
-			_ = uc.Prazo.Liberar(ctx, reservaID)
-		}
+		liberarPrazo(ctx, uc.Prazo, reservaID)
 	case TransicaoIgnoradaEstadoFinal:
 
 	case TransicaoIgnoradaInexistente:

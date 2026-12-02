@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-
+	"log/slog"
 	"time"
 
 	"github.com/oseias/ingressos-golang/notificacao/internal/domain/aviso"
@@ -99,7 +99,11 @@ func (u EmitirIngresso) avisar(ctx context.Context, ing ingresso.Ingresso) {
 	} else {
 		reg = aviso.NovoEnviado(u.IDs.Novo(), ing.ID, ing.UsuarioID, canal, agora)
 	}
-	_ = u.Avisos.Registrar(ctx, reg)
+	if err := u.Avisos.Registrar(ctx, reg); err != nil {
+		// O aviso é secundário: o ingresso já foi emitido. Só registra a falha.
+		slog.WarnContext(ctx, "falha ao registrar aviso do ingresso",
+			"ingresso_id", ing.ID, "erro", err)
+	}
 }
 
 func validar(a Anuncio) error {

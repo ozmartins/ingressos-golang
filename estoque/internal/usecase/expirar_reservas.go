@@ -21,9 +21,7 @@ func (uc ExpirarReservas) Varrer(ctx context.Context) (int, error) {
 		return 0, err
 	}
 	for _, id := range ids {
-		if uc.Prazo != nil {
-			_ = uc.Prazo.Liberar(ctx, id)
-		}
+		liberarPrazo(ctx, uc.Prazo, id)
 	}
 
 	return len(ids), nil

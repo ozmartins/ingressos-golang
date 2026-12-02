@@ -39,10 +39,7 @@ func (uc CancelarSessao) Executar(ctx context.Context, fila, messageID, sessaoID
 	switch desfecho.Resultado {
 	case TransicaoAplicada:
 		for _, id := range desfecho.Canceladas {
-			if uc.Prazo == nil {
-				break
-			}
-			_ = uc.Prazo.Liberar(ctx, id)
+			liberarPrazo(ctx, uc.Prazo, id)
 		}
 
 	case TransicaoIgnoradaDuplicata:

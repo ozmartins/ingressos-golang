@@ -61,9 +61,7 @@ func (uc BloquearPoltronas) Executar(ctx context.Context, sessaoID, usuarioID st
 		return ResultadoBloqueio{}, err
 	}
 
-	if uc.Prazo != nil {
-		_ = uc.Prazo.Marcar(ctx, r.ID, r.ExpiraEm)
-	}
+	marcarPrazo(ctx, uc.Prazo, r.ID, r.ExpiraEm)
 
 	return ResultadoBloqueio{Concedido: true, Reserva: r, Mensagem: "poltronas bloqueadas"}, nil
 }

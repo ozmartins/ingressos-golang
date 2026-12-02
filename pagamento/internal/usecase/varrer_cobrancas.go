@@ -2,6 +2,9 @@ package usecase
 
 import (
 	"context"
+	"log/slog"
+
+	"github.com/oseias/ingressos-golang/pagamento/internal/domain/transacao"
 )
 
 type VarrerCobrancas struct {
@@ -46,7 +49,7 @@ func (uc VarrerCobrancas) republicarAnunciosPendentes(ctx context.Context, lote 
 		return err
 	}
 	for _, t := range pendentes {
-		_, _ = uc.Cobranca.anunciar(uc.contextoDe(ctx, t.RequestID), t)
+		uc.anunciar(ctx, t)
 	}
 	return nil
 }
@@ -57,7 +60,7 @@ func (uc VarrerCobrancas) desistirDasVencidas(ctx context.Context, lote int) err
 		return err
 	}
 	for _, t := range canceladas {
-		_, _ = uc.Cobranca.anunciar(uc.contextoDe(ctx, t.RequestID), t)
+		uc.anunciar(ctx, t)
 	}
 	return nil
 }
@@ -68,7 +71,23 @@ func (uc VarrerCobrancas) cobrarAsEscolhidas(ctx context.Context, lote int) erro
 		return err
 	}
 	for _, t := range pendentes {
-		_, _ = uc.Cobranca.Cobrar(uc.contextoDe(ctx, t.RequestID), t)
+		ctxT := uc.contextoDe(ctx, t.RequestID)
+		if _, err := uc.Cobranca.Cobrar(ctxT, t); err != nil {
+			// Uma transação com defeito não pode travar o lote: registra e
+			// segue; a próxima varredura tenta de novo.
+			slog.WarnContext(ctxT, "falha ao cobrar transação na varredura",
+				"transacao_id", t.ID, "erro", err)
+		}
 	}
 	return nil
+}
+
+// anunciar republica o resultado de t; a falha é registrada e a varredura
+// continua, pois o anúncio segue pendente e será retentado.
+func (uc VarrerCobrancas) anunciar(ctx context.Context, t transacao.Transacao) {
+	ctxT := uc.contextoDe(ctx, t.RequestID)
+	if _, err := uc.Cobranca.anunciar(ctxT, t); err != nil {
+		slog.WarnContext(ctxT, "falha ao anunciar resultado da transação na varredura",
+			"transacao_id", t.ID, "erro", err)
+	}
 }

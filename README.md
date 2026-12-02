@@ -152,10 +152,10 @@ o servidor do Vite faz proxy (`/catalogo` → `:8082`, `/estoque` → `:8085`,
   mostra a programação e os cinemas de cada filme (`catalogo`, sem login), exige
   login para ver o mapa de assentos e reservar (`estoque`) e termina numa página
   de pagamento com cartão e no PDF do ingresso gerado no navegador (`jspdf`).
-- **[`admin/`](admin/README.md) — terminal retrô de administração.** Comandos
-  (`filmes|cinemas|salas|sessoes listar|obter|criar|atualizar|remover`, `health`,
-  `login`) que operam o CRUD do `catalogo` com token Keycloak. É o caminho para
-  cadastrar sessões, o que por sua vez dispara `sessao.criada` e provisiona as
+- **[`admin/`](admin/README.md) — painel administrativo.** Barra lateral, tabelas,
+  formulários e confirmação de remoção para o CRUD de filmes, cinemas, salas e
+  sessões do `catalogo` (token Keycloak) e a tela de estado do serviço. É o caminho
+  para cadastrar sessões, o que por sua vez dispara `sessao.criada` e provisiona as
   poltronas no `estoque`.
 
 > **Limite atual do front:** ele **não chama** `pagamento` nem `notificacao`

@@ -23,5 +23,6 @@ export default defineConfig({
   preview: { proxy: proxyServicos },
   test: {
     environment: 'node',
+    setupFiles: ['./src/testes/preparar.ts'],
   },
 })

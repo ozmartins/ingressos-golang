@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { BASE_TESTE, fakeFetch, fetchQueFalha, respostaJson } from './fakes'
-import { concluirLogin, desafioPkce, iniciarLogin, temRetorno, type Armazem, type ConfigOidc } from './oidc'
+import {
+  concluirLogin,
+  desafioPkce,
+  iniciarLogin,
+  lerRotaDeRetorno,
+  temRetorno,
+  type Armazem,
+  type ConfigOidc,
+} from './oidc'
 
 function armazemFake(): Armazem & { dados: Map<string, string> } {
   const dados = new Map<string, string>()
@@ -66,8 +74,9 @@ describe('concluirLogin', () => {
     expect(corpo.get('code')).toBe('abc')
     expect(corpo.get('code_verifier')).toBe(verificador)
     expect(corpo.get('redirect_uri')).toBe('http://localhost:5173/')
-    expect(c.armazem.dados.size).toBe(0)
-    expect(r.linhas.map((l) => l.texto).join('')).not.toContain('tok')
+    expect([...c.armazem.dados.keys()]).toEqual(['oidc:retorno'])
+    expect(r.ok).toBe(true)
+    expect(r.mensagem).not.toContain('tok')
   })
 
   it('state diferente é recusado sem chamar o Keycloak', async () => {
@@ -76,7 +85,7 @@ describe('concluirLogin', () => {
     const r = await concluirLogin(fn, BASE_TESTE, c, '?code=abc&state=forjado')
     expect(r.sessao).toBeUndefined()
     expect(chamadas).toHaveLength(0)
-    expect(r.linhas[0].tipo).toBe('erro')
+    expect(r.ok).toBe(false)
   })
 
   it('sem state guardado é recusado', async () => {
@@ -91,7 +100,7 @@ describe('concluirLogin', () => {
     const { fn } = fakeFetch(() => respostaJson(200, {}))
     const r = await concluirLogin(fn, BASE_TESTE, c, `?error=access_denied&state=${estado}`)
     expect(r.sessao).toBeUndefined()
-    expect(r.linhas[0].texto).toContain('access_denied')
+    expect(r.mensagem).toContain('access_denied')
   })
 
   it('troca recusada (400) não gera sessão', async () => {
@@ -99,13 +108,30 @@ describe('concluirLogin', () => {
     const { fn } = fakeFetch(() => respostaJson(400, { error: 'invalid_grant' }))
     const r = await concluirLogin(fn, BASE_TESTE, c, `?code=abc&state=${estado}`)
     expect(r.sessao).toBeUndefined()
-    expect(r.linhas[0].texto).toContain('400')
+    expect(r.mensagem).toContain('400')
   })
 
   it('falha de rede vira mensagem', async () => {
     const { c, estado } = await preparado()
     const r = await concluirLogin(fetchQueFalha(), BASE_TESTE, c, `?code=abc&state=${estado}`)
     expect(r.sessao).toBeUndefined()
-    expect(r.linhas[0].tipo).toBe('erro')
+    expect(r.ok).toBe(false)
+  })
+})
+
+describe('rota de retorno', () => {
+  it('guarda a rota atual no início do login e a devolve uma vez', async () => {
+    const c = config()
+    await iniciarLogin(c, '/salas/novo')
+    expect(lerRotaDeRetorno(c.armazem)).toBe('/salas/novo')
+    expect(lerRotaDeRetorno(c.armazem)).toBe('/')
+  })
+
+  it('rejeita rotas externas', async () => {
+    const c = config()
+    c.armazem.setItem('oidc:retorno', '//evil.example')
+    expect(lerRotaDeRetorno(c.armazem)).toBe('/')
+    c.armazem.setItem('oidc:retorno', 'https://evil.example')
+    expect(lerRotaDeRetorno(c.armazem)).toBe('/')
   })
 })

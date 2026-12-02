@@ -142,7 +142,9 @@ func (a *API) validar(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var pedido validarPedido
-	if err := json.NewDecoder(r.Body).Decode(&pedido); err != nil || pedido.CodigoQR == nil {
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64*1024))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&pedido); err != nil || pedido.CodigoQR == nil {
 		problema(w, http.StatusUnprocessableEntity, "pedido-invalido",
 			"Pedido inválido", "O corpo deve conter o campo codigo_qr.")
 		return

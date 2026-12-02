@@ -161,7 +161,9 @@ func (a *API) escolherForma(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var corpo escolhaEntrada
-	if err := json.NewDecoder(r.Body).Decode(&corpo); err != nil {
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64*1024))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&corpo); err != nil {
 		responderErro(w, http.StatusBadRequest, CodCorpoInvalido, "o corpo da requisição não é um JSON válido")
 		return
 	}

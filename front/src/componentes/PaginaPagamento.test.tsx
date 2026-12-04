@@ -154,7 +154,7 @@ describe('PaginaPagamento — pagar', () => {
     await preencher()
     await userEvent.click(screen.getByRole('button', { name: 'Pagar' }))
     expect(screen.getByRole('button', { name: 'Processando…' })).toBeDisabled()
-    expect(servicos.pagar).toHaveBeenCalledWith('r1', 'tok', expect.any(AbortSignal))
+    expect(servicos.pagar).toHaveBeenCalledWith('r1', 'CARTAO_CREDITO', 'tok', expect.any(AbortSignal))
     await avancar(2000)
     expect(screen.getByRole('heading', { name: 'Pagamento aprovado' })).toBeInTheDocument()
     expect(screen.getByText('Emitindo seu ingresso…')).toBeInTheDocument()
@@ -179,6 +179,20 @@ describe('PaginaPagamento — pagar', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Consultar novamente' }))
     expect(await screen.findByText(CODIGO)).toBeInTheDocument()
     expect(servicos.pagar).toHaveBeenCalledTimes(1)
+  })
+
+  it('PIX: dispensa o cartão e envia a forma PIX', async () => {
+    const servicos = servicosCom()
+    salvarReserva(reserva)
+    renderizar(login, undefined, undefined, servicos)
+    await userEvent.click(screen.getByRole('radio', { name: 'PIX' }))
+    expect(screen.queryByLabelText('Número do cartão')).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Pagar com PIX' }))
+    expect(screen.getByRole('button', { name: 'Processando…' })).toBeDisabled()
+    expect(screen.getByRole('radio', { name: 'Cartão de crédito' })).toBeDisabled()
+    expect(servicos.pagar).toHaveBeenCalledWith('r1', 'PIX', 'tok', expect.any(AbortSignal))
+    await avancar(4000)
+    expect(screen.getByText(CODIGO)).toBeInTheDocument()
   })
 
   it('recusado: avisa que os assentos foram liberados e leva à escolha de assentos', async () => {
@@ -297,7 +311,7 @@ describe('PaginaPagamento — ingresso em PDF', () => {
     await userEvent.click(screen.getByRole('button', BOTAO))
     expect(gerarPdf).toHaveBeenCalledTimes(1)
     const pdf = gerarPdf.mock.calls[0][0]
-    expect(pdf.codigoPedido).toBe(codigoPedido({ ...reserva, classificacao: '12' }))
+    expect(pdf.codigoPedido).toBe(codigoPedido(reserva))
     expect(pdf.codigoIngresso).toBe(CODIGO)
     expect(pdf.ingressos.map((i) => i.assento)).toEqual(['A1', 'A2'])
     expect(pdf.ingressos[0]).toMatchObject({ filme: 'Rocky', classificacao: '12', cinema: 'Cine Centro', sala: 'Sala 3' })

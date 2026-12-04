@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { NaoAutenticado } from '../api/http'
 import { aguardarIngresso } from '../api/notificacao'
 import { pagarReserva, ReservaExpirada } from '../api/pagamento'
-import type { Ingresso, StatusPagamento } from '../api/tipos'
+import type { FormaPagamento, Ingresso, StatusPagamento } from '../api/tipos'
 import { montarIngressos, type IngressoPdf } from '../dominio/ingressoPdf'
 import { idDoUsuario, limparSessao, type Sessao } from '../dominio/keycloak'
 import { limparReserva, lerReserva, segundosRestantes, type ReservaPagamento } from '../dominio/reservaPagamento'
@@ -15,14 +15,14 @@ import { ResumoReserva } from './ResumoReserva'
 
 /** Chamadas aos serviços de pagamento e notificação; injetáveis para testes. */
 export interface ServicosPagamento {
-  /** Escolhe a forma (cartão) e acompanha a cobrança até um desfecho (ou até desistir de esperar). */
-  pagar: (reservaId: string, token: string, sinal: AbortSignal) => Promise<StatusPagamento>
+  /** Escolhe a forma e acompanha a cobrança até um desfecho (ou até desistir de esperar). */
+  pagar: (reservaId: string, forma: FormaPagamento, token: string, sinal: AbortSignal) => Promise<StatusPagamento>
   /** Espera a notificação emitir o ingresso da reserva; `null` se não aparecer a tempo. */
   aguardarIngresso: (reservaId: string, token: string, sinal: AbortSignal) => Promise<Ingresso | null>
 }
 
 const PADRAO: ServicosPagamento = {
-  pagar: (reservaId, token, sinal) => pagarReserva(reservaId, 'CARTAO_CREDITO', token, { sinal }),
+  pagar: (reservaId, forma, token, sinal) => pagarReserva(reservaId, forma, token, { sinal }),
   aguardarIngresso: (reservaId, token, sinal) => aguardarIngresso(reservaId, token, { sinal }),
 }
 
@@ -63,7 +63,7 @@ const link = (href: string, texto: string, className?: string) => (
 const abortado = (erro: unknown) => erro instanceof DOMException && erro.name === 'AbortError'
 
 /**
- * Pagamento com cartão: exige login e uma reserva em andamento. A forma de pagamento vai ao serviço
+ * Pagamento com cartão ou PIX: exige login e uma reserva em andamento. A forma de pagamento vai ao serviço
  * de pagamento, que cobra num adquirente simulado; aprovado, o ingresso emitido pela notificação é
  * buscado e entra no PDF. Nenhum dado de cartão sai daqui.
  */
@@ -72,6 +72,7 @@ export function PaginaPagamento({ cinemaId, filmeId, sessao, irParaLogin: ir = i
   const exigeLogin = useGuardaLogin(sessao, ir)
   const [reserva] = useState<ReservaPagamento | null>(() => lerReserva(cinemaId, filmeId, idDoUsuario(sessao?.accessToken ?? null)))
   const [estado, setEstado] = useState<Estado>({ fase: 'ocioso' })
+  const [forma, setForma] = useState<FormaPagamento>('CARTAO_CREDITO')
   const [pdf, setPdf] = useState<'ocioso' | 'gerando' | 'erro'>('ocioso')
   const gerandoPdf = useRef(false)
   const emAndamento = useRef(false)
@@ -145,7 +146,7 @@ export function PaginaPagamento({ cinemaId, filmeId, sessao, irParaLogin: ir = i
     controle.current = c
     setEstado({ fase: 'processando' })
     try {
-      const status = await s.pagar(reserva.reservaId, token, c.signal)
+      const status = await s.pagar(reserva.reservaId, forma, token, c.signal)
       switch (status) {
         case 'PAGO':
           limparReserva()
@@ -309,7 +310,38 @@ export function PaginaPagamento({ cinemaId, filmeId, sessao, irParaLogin: ir = i
         </div>
       )
     }
-    return <FormularioCartao onPagar={pagar} desabilitado={false} processando={estado.fase === 'processando'} />
+    const processando = estado.fase === 'processando'
+    return (
+      <>
+        <fieldset className="escolha-forma" disabled={processando}>
+          <legend>Forma de pagamento</legend>
+          {(
+            [
+              ['CARTAO_CREDITO', 'Cartão de crédito'],
+              ['PIX', 'PIX'],
+            ] as const
+          ).map(([valor, rotulo]) => (
+            <label key={valor}>
+              <input type="radio" name="forma" value={valor} checked={forma === valor} onChange={() => setForma(valor)} /> {rotulo}
+            </label>
+          ))}
+        </fieldset>
+        {forma === 'PIX' ? (
+          <div className="formulario-cartao">
+            <h2>Pagamento com PIX</h2>
+            <p className="aviso-simulacao">
+              Simulação acadêmica: não há QR Code nem transferência. Ao confirmar, o adquirente simulado decide o desfecho pelos centavos do total
+              (,13 ou ,66 são recusados).
+            </p>
+            <button type="button" className="botao-comprar" onClick={pagar} disabled={processando}>
+              {processando ? 'Processando…' : 'Pagar com PIX'}
+            </button>
+          </div>
+        ) : (
+          <FormularioCartao onPagar={pagar} desabilitado={false} processando={processando} />
+        )}
+      </>
+    )
   }
 
   const concluido = !['ocioso', 'processando', 'demorado', 'erro'].includes(estado.fase)

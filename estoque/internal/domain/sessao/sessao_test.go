@@ -29,6 +29,25 @@ func TestAceitaReserva(t *testing.T) {
 	}
 }
 
+func TestMotivoRecusaExplicaOStatusOuOHorario(t *testing.T) {
+	casos := map[string]struct {
+		s        Sessao
+		esperado string
+	}{
+		"agendada futura":         {Sessao{Status: Agendada, Inicio: agora.Add(time.Hour)}, ""},
+		"agendada que já começou": {Sessao{Status: Agendada, Inicio: agora.Add(-time.Minute)}, "a sessão já começou (2026-09-01T11:59:00Z)"},
+		"começa agora":            {Sessao{Status: Agendada, Inicio: agora}, "a sessão já começou (2026-09-01T12:00:00Z)"},
+		"cancelada e passada":     {Sessao{Status: "CANCELADA", Inicio: agora.Add(-time.Hour)}, "a sessão está CANCELADA"},
+	}
+	for nome, c := range casos {
+		t.Run(nome, func(t *testing.T) {
+			if got := c.s.MotivoRecusa(agora); got != c.esperado {
+				t.Errorf("MotivoRecusa = %q, esperado %q", got, c.esperado)
+			}
+		})
+	}
+}
+
 func TestValorTotal(t *testing.T) {
 	casos := []struct {
 		preco string

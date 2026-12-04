@@ -25,9 +25,8 @@ func (uc ReservarPoltronas) Executar(ctx context.Context, sessaoID, usuarioID st
 	if err != nil {
 		return ResultadoBloqueio{}, err
 	}
-	if !sessao.AceitaReserva(uc.Relogio.Agora()) {
-		err := fmt.Errorf("%w: sessão %s está %s", shared.ErrSessaoNaoReservavel, sessao.ID, sessao.Status)
-		return ResultadoBloqueio{}, err
+	if motivo := sessao.MotivoRecusa(uc.Relogio.Agora()); motivo != "" {
+		return ResultadoBloqueio{}, fmt.Errorf("%w: %s (sessão %s)", shared.ErrSessaoNaoReservavel, motivo, sessao.ID)
 	}
 
 	valor, err := sessao.ValorTotal(len(rotulos))

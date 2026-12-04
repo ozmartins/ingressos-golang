@@ -3,6 +3,7 @@ package usecase
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -63,6 +64,9 @@ func TestReservaRecusaSessaoNaoReservavel(t *testing.T) {
 			_, err := montarReserva(&catalogoFalso{sessao: s}, estoque).Executar(context.Background(), sessao, usuario, []string{"A1"})
 			if !errors.Is(err, shared.ErrSessaoNaoReservavel) {
 				t.Fatalf("err = %v, esperado ErrSessaoNaoReservavel", err)
+			}
+			if esperado := map[string]string{"cancelada": "está CANCELADA", "já começou": "já começou"}[nome]; !strings.Contains(err.Error(), esperado) {
+				t.Errorf("err = %q, deveria explicar %q", err, esperado)
 			}
 			if got := estoque.statusDe(sessao, "A1"); got != "LIVRE" {
 				t.Errorf("A1 = %s; a poltrona não deveria ser tocada", got)

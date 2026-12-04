@@ -20,7 +20,20 @@ type Sessao struct {
 }
 
 func (s Sessao) AceitaReserva(agora time.Time) bool {
-	return s.Status == Agendada && s.Inicio.After(agora)
+	return s.MotivoRecusa(agora) == ""
+}
+
+// MotivoRecusa explica, em texto, por que a sessão não aceita reserva agora;
+// vazio quando aceita. O status vem primeiro: uma sessão cancelada que já teria
+// começado é recusada por estar cancelada.
+func (s Sessao) MotivoRecusa(agora time.Time) string {
+	if s.Status != Agendada {
+		return fmt.Sprintf("a sessão está %s", s.Status)
+	}
+	if !s.Inicio.After(agora) {
+		return fmt.Sprintf("a sessão já começou (%s)", s.Inicio.UTC().Format(time.RFC3339))
+	}
+	return ""
 }
 
 func (s Sessao) ValorTotal(quantidade int) (string, error) {

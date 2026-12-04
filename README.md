@@ -91,14 +91,15 @@ Há três estilos de comunicação, escolhidos por finalidade:
 
 - **Papel:** transforma uma reserva em uma cobrança e anuncia o resultado.
 - **Consome** `reserva.criada`: cria a transação em `AGUARDANDO_FORMA`, com valor,
-  dono (`usuario_id`) e prazo igual ao da reserva.
+  dono (`usuario_id`) e prazo igual ao da reserva. Guarda também a sessão e as
+  poltronas, que não entram na cobrança: só seguem no `pagamento.sucesso`.
 - **REST** (JWT; só o dono da reserva enxerga/age): `GET
   /api/v1/pagamentos/reserva/{reserva_id}` consulta o estado e `POST` na mesma
   rota escolhe a forma (`PIX` ou `CARTAO_CREDITO`). Escolhida a forma, uma
   varredura aciona o adquirente, que hoje é **simulado** (centavos `.13` recusa,
   `.66` saldo insuficiente, `.99` trava, demais aprovam).
-- **Publica:** `pagamento.sucesso` ou `pagamento.falhou` (inclusive por reserva
-  expirada antes da cobrança).
+- **Publica:** `pagamento.sucesso` (com `sessao_id` e `poltronas_ids` da reserva)
+  ou `pagamento.falhou` (inclusive por reserva expirada antes da cobrança).
 - **Para quê:** isolar o meio de pagamento (instável por natureza) do estoque; a
   reserva já segurou o assento, então a cobrança pode ser lenta, repetida ou falhar
   sem afetar a venda de outras sessões.
@@ -107,10 +108,10 @@ Há três estilos de comunicação, escolhidos por finalidade:
 
 - **Papel:** emite e valida o ingresso digital.
 - **Consome** `pagamento.sucesso`: cria o ingresso (código assinado por HMAC com
-  `INGRESSO_QR_SEGREDO`; idempotente por reserva) e dispara o aviso ao comprador
-  (canal e-mail, hoje simulado).
+  `INGRESSO_QR_SEGREDO`; idempotente por reserva), guardando a sessão e as
+  poltronas compradas, e dispara o aviso ao comprador (canal e-mail, hoje simulado).
 - **REST:** `GET /api/v1/ingressos/meus-ingressos` (JWT do comprador, filtro por
-  status) e `POST /api/v1/ingressos/validar` (**token do dispositivo** (client `portaria-svc`, papel `portaria-validar`) da
+  status; cada ingresso traz `sessao_id` e `poltronas`) e `POST /api/v1/ingressos/validar` (**token do dispositivo** (client `portaria-svc`, papel `portaria-validar`) da
   portaria; marca como utilizado e responde 200 autorizada, 409 reuso/inválido,
   404 desconhecido).
 - **Para quê:** a emissão é consequência do pagamento, não parte dele; se o aviso
@@ -154,7 +155,8 @@ o servidor do Vite (e o nginx da imagem) faz proxy (`/catalogo` → `:8082`,
   login para ver o mapa de assentos e reservar (`estoque`), escolhe a forma de
   pagamento e acompanha a cobrança (`pagamento`), busca o ingresso emitido
   (`notificacao`) e oferece o PDF com o código da portaria, gerado no navegador
-  (`jspdf`). Os dados do cartão são validados no navegador e nunca enviados: o
+  (`jspdf`). Em "Meus ingressos" lista os ingressos da pessoa, com filme, cinema,
+  sala, horário e assentos resolvidos no catálogo. Os dados do cartão são validados no navegador e nunca enviados: o
   `pagamento` só recebe a forma, e o adquirente simulado decide pelos centavos
   do total.
 - **[`admin/`](admin/README.md) — painel administrativo.** Barra lateral, tabelas,

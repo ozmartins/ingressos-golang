@@ -62,6 +62,11 @@ type Transacao struct {
 	// RequestID é o id de correlação da requisição que originou a reserva;
 	// a cobrança roda depois, e ele é restaurado para os logs e os fatos.
 	RequestID string
+	// SessaoID e Poltronas descrevem o que a reserva comprou. Não influem na
+	// cobrança: são repassados no fato de sucesso para a emissão do ingresso.
+	// Vazios em transações de anúncios antigos, que não os traziam.
+	SessaoID  string
+	Poltronas []string
 }
 
 func Nova(id, reservaID, usuarioID, valor string, expiraEm, agora time.Time) Transacao {

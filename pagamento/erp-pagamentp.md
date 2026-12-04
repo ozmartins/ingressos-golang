@@ -78,9 +78,13 @@ CREATE TABLE transacoes_pagamento (
   "reserva_id": "9982a1b3-44c1-4221-a123-902183120192",
   "usuario_id": "c394c8b3-76a1-4328-b803-02f5923b7a15",
   "valor_total": 84.00,
-  "pago_em": "2026-08-29T21:35:10Z"
+  "pago_em": "2026-08-29T21:35:10Z",
+  "sessao_id": "f781a9b2-11e2-4f81-a901-8890bc123456",
+  "poltronas_ids": ["A1", "A2"]
 }
 ```
+
+`sessao_id` e `poltronas_ids` vêm do `reserva.criada` e não participam da cobrança: só seguem adiante para a notificação descrever o ingresso. São omitidos quando a reserva não os trouxe.
 
 #### B. Evento de Falha
 * **Exchange:** `cinema.eventos` (Topic)

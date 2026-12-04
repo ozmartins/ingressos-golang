@@ -423,3 +423,40 @@ func TestPendenteVerificacaoNuncaViraFato(t *testing.T) {
 		t.Fatal("PENDENTE_VERIFICACAO não pode virar fato publicável")
 	}
 }
+
+func TestSessaoEPoltronasDaReservaSeguemNoFatoDeSucesso(t *testing.T) {
+	uc, repo, _, pub := cenario(ResultadoCobranca{Desfecho: Aprovada, Codigo: "gw-1"})
+	i := intencaoValida()
+	i.SessaoID = "s-1"
+	i.PoltronasIDs = []string{"A1", "A2"}
+
+	if d, err := fluxoCompleto(t, uc, repo, i); err != nil || d != Confirmar {
+		t.Fatalf("esperava Confirmar sem erro, veio %v / %v", d, err)
+	}
+	if len(pub.Publicados) != 1 {
+		t.Fatalf("esperava 1 fato, veio %d", len(pub.Publicados))
+	}
+	var fato FatoPagamentoSucesso
+	if err := json.Unmarshal(pub.Publicados[0].Payload, &fato); err != nil {
+		t.Fatal(err)
+	}
+	if fato.SessaoID != "s-1" || strings.Join(fato.PoltronasIDs, ",") != "A1,A2" {
+		t.Fatalf("sessão/poltronas não chegaram ao fato: %+v", fato)
+	}
+}
+
+func TestFatoDeSucessoSemSessaoOmiteOsCampos(t *testing.T) {
+	tr := transacao.Nova("t-1", "r-1", "u-1", "84.00", instante.Add(10*time.Minute), instante)
+	if err := tr.Aprovar("gw-1", instante); err != nil {
+		t.Fatal(err)
+	}
+	f, err := MontarFato(tr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, campo := range []string{"sessao_id", "poltronas_ids"} {
+		if strings.Contains(string(f.Payload), campo) {
+			t.Fatalf("%s deveria ser omitido: %s", campo, f.Payload)
+		}
+	}
+}

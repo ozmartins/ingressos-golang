@@ -4,6 +4,10 @@ export type Rota =
   | { tipo: 'filme'; id: string }
   | { tipo: 'compra'; cinemaId: string; filmeId: string }
   | { tipo: 'pagamento'; cinemaId: string; filmeId: string }
+  | { tipo: 'meus-ingressos' }
+
+/** Ingressos da pessoa logada. */
+export const CAMINHO_MEUS_INGRESSOS = '/meus-ingressos'
 
 export function caminhoCinema(id: string): string {
   return `/cinemas/${encodeURIComponent(id)}`
@@ -26,12 +30,15 @@ export function caminhoPagamento(cinemaId: string, filmeId: string): string {
 }
 
 /**
- * Interpreta o `pathname`: `/cinemas/{id}`, `/filmes/{id}`, `/cinemas/{id}/filmes/{id}/comprar` e
+ * Interpreta o `pathname`: `/meus-ingressos`, `/cinemas/{id}`, `/filmes/{id}`, `/cinemas/{id}/filmes/{id}/comprar` e
  * `/cinemas/{id}/filmes/{id}/pagamento` são rotas próprias; o resto é a página inicial.
  */
 export function lerRota(pathname: string): Rota {
   const partes = pathname.split('/').filter(Boolean)
   try {
+    if (partes.length === 1 && partes[0] === 'meus-ingressos') {
+      return { tipo: 'meus-ingressos' }
+    }
     if (partes.length === 2 && partes[0] === 'cinemas') {
       return { tipo: 'cinema', id: decodeURIComponent(partes[1]) }
     }

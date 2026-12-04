@@ -32,6 +32,10 @@ type Ingresso struct {
 	Status      Status
 	UtilizadoEm *time.Time
 	CriadoEm    time.Time
+	// SessaoID e Poltronas descrevem o que foi comprado, para quem lista os
+	// próprios ingressos. Vazios em ingressos de anúncios que não os traziam.
+	SessaoID  string
+	Poltronas []string
 }
 
 func Novo(id, reservaID, usuarioID, codigoQR string, agora time.Time) (Ingresso, error) {

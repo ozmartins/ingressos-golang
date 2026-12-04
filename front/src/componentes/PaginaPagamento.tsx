@@ -6,7 +6,7 @@ import type { Ingresso, StatusPagamento } from '../api/tipos'
 import { montarIngressos, type IngressoPdf } from '../dominio/ingressoPdf'
 import { idDoUsuario, limparSessao, type Sessao } from '../dominio/keycloak'
 import { limparReserva, lerReserva, segundosRestantes, type ReservaPagamento } from '../dominio/reservaPagamento'
-import { caminhoCompra } from '../dominio/rotas'
+import { CAMINHO_MEUS_INGRESSOS, caminhoCompra } from '../dominio/rotas'
 import { irParaLogin, useGuardaLogin } from '../hooks/useGuardaLogin'
 import { interceptarClique, navegar } from '../hooks/useRota'
 import { baixarIngressoPdf } from '../infra/gerarPdf'
@@ -260,7 +260,9 @@ export function PaginaPagamento({ cinemaId, filmeId, sessao, irParaLogin: ir = i
               ) : null}
             </>
           )}
-          <p>{link('/', 'Voltar à página inicial')}</p>
+          <p>
+            {link(CAMINHO_MEUS_INGRESSOS, 'Ver meus ingressos')} · {link('/', 'Voltar à página inicial')}
+          </p>
         </div>
       )
     }

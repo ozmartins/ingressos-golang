@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { caminhoCinema, caminhoCompra, caminhoFilme, caminhoPagamento, lerRota } from './rotas'
+import { CAMINHO_MEUS_INGRESSOS, caminhoCinema, caminhoCompra, caminhoFilme, caminhoPagamento, lerRota } from './rotas'
 
 describe('rotas', () => {
   it('monta o caminho do cinema', () => {
@@ -27,6 +27,13 @@ describe('rotas', () => {
     expect(caminhoPagamento('c 1', 'f1')).toBe('/cinemas/c%201/filmes/f1/pagamento')
     expect(lerRota('/cinemas/c%201/filmes/f1/pagamento/')).toEqual({ tipo: 'pagamento', cinemaId: 'c 1', filmeId: 'f1' })
     expect(lerRota('/cinemas/a/filmes/%E0%A4%A/pagamento')).toEqual({ tipo: 'inicio' })
+  })
+
+  it('reconhece /meus-ingressos', () => {
+    expect(CAMINHO_MEUS_INGRESSOS).toBe('/meus-ingressos')
+    expect(lerRota('/meus-ingressos')).toEqual({ tipo: 'meus-ingressos' })
+    expect(lerRota('/meus-ingressos/')).toEqual({ tipo: 'meus-ingressos' })
+    expect(lerRota('/meus-ingressos/x')).toEqual({ tipo: 'inicio' })
   })
 
   it.each(['/', '', '/outra', '/cinemas', '/cinemas/a/b', '/cinemas/%E0%A4%A', '/cinemas/a/filmes/b', '/cinemas/a/filmes/b/outra', '/cinemas/a/filmes/%E0%A4%A/comprar', '/filmes', '/filmes/a/b', '/filmes/%E0%A4%A'])(

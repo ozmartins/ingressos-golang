@@ -6,7 +6,9 @@ import {
   buscarFilmes,
   buscarSessoesDoFilme,
   FilmeNaoEncontrado,
+  buscarSala,
   buscarSalas,
+  buscarSessao,
   buscarSessoes,
   buscarTodosFilmes,
   CinemaNaoEncontrado,
@@ -168,5 +170,21 @@ describe('buscarSessoesDoFilme', () => {
     expect(String(fetchSimulado.mock.calls[0][0])).toContain('/api/v1/sessoes')
     expect(String(fetchSimulado.mock.calls[0][0])).toContain('filme_id=f1')
     expect(String(fetchSimulado.mock.calls[0][0])).not.toContain('cinema_id')
+  })
+})
+
+describe('buscarSessao e buscarSala', () => {
+  it('leem pelo id e devolvem null para 404', async () => {
+    const fetchFn = vi.fn((url: string) =>
+      Promise.resolve(url.endsWith('/s1') ? new Response(JSON.stringify({ id: 's1', filme_id: 'f1' }), { status: 200 }) : new Response('{}', { status: 404 })),
+    )
+    vi.stubGlobal('fetch', fetchFn)
+    expect((await buscarSessao('s1'))?.filme_id).toBe('f1')
+    expect(fetchFn.mock.calls[0][0]).toBe('/catalogo/api/v1/sessoes/s1')
+    expect(await buscarSala('x')).toBeNull()
+    expect(fetchFn.mock.calls[1][0]).toBe('/catalogo/api/v1/salas/x')
+    vi.stubGlobal('fetch', () => Promise.resolve(new Response('{}', { status: 503 })))
+    await expect(buscarSessao('s1')).rejects.toThrow('HTTP 503')
+    vi.unstubAllGlobals()
   })
 })

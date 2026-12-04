@@ -17,6 +17,9 @@ type Anuncio struct {
 	ReservaID   string `json:"reserva_id"`
 	UsuarioID   string `json:"usuario_id"`
 	PagoEm      string `json:"pago_em"`
+	// Opcionais: descrevem o ingresso na listagem; não entram na emissão em si.
+	SessaoID     string   `json:"sessao_id"`
+	PoltronasIDs []string `json:"poltronas_ids"`
 }
 
 type Desfecho int
@@ -60,6 +63,8 @@ func (u EmitirIngresso) Executar(ctx context.Context, a Anuncio) (Desfecho, erro
 	if err != nil {
 		return Quarentena, fmt.Errorf("%w: %w", ErrAnuncioInvalido, err)
 	}
+	novo.SessaoID = a.SessaoID
+	novo.Poltronas = a.PoltronasIDs
 
 	criado, atual, err := u.Ingressos.CriarSeAusente(ctx, novo)
 	if err != nil {
@@ -120,6 +125,9 @@ func validar(a Anuncio) error {
 		if !uuidBemFormado(c.valor) {
 			return fmt.Errorf("%w: %s malformado", ErrAnuncioInvalido, c.nome)
 		}
+	}
+	if a.SessaoID != "" && !uuidBemFormado(a.SessaoID) {
+		return fmt.Errorf("%w: sessao_id malformado", ErrAnuncioInvalido)
 	}
 	if a.PagoEm == "" {
 		return fmt.Errorf("%w: pago_em ausente", ErrAnuncioInvalido)

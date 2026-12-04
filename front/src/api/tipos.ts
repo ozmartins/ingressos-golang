@@ -124,4 +124,20 @@ export interface Ingresso {
   codigo_qr: string
   status: StatusIngresso
   criado_em: string
+  /** Sessão comprada; `null` (ou ausente) em ingressos emitidos antes de a notificação recebê-la. */
+  sessao_id?: string | null
+  /** Rótulos das poltronas da reserva; vazia quando desconhecidos. */
+  poltronas?: string[]
+}
+
+/** Sessão como o catálogo a devolve em `GET /api/v1/sessoes/{id}` (sem nomes resolvidos). */
+export interface SessaoCatalogo {
+  id: string
+  filme_id: string
+  sala_id: string
+  /** ISO 8601 (UTC). */
+  data_hora_inicio: string
+  idioma: Idioma
+  preco_base: string
+  status: string
 }

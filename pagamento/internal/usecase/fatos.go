@@ -23,6 +23,9 @@ type FatoPagamentoSucesso struct {
 	UsuarioID   string      `json:"usuario_id"`
 	ValorTotal  json.Number `json:"valor_total"`
 	PagoEm      string      `json:"pago_em"`
+	// O que foi comprado, para o ingresso; omitidos quando a reserva não os informou.
+	SessaoID     string   `json:"sessao_id,omitempty"`
+	PoltronasIDs []string `json:"poltronas_ids,omitempty"`
 }
 
 type FatoPagamentoFalhou struct {
@@ -45,14 +48,16 @@ func MontarFato(t transacao.Transacao) (Fato, error) {
 			return Fato{}, fmt.Errorf("montar fato: transação paga sem instante de pagamento")
 		}
 		payload, err := json.Marshal(FatoPagamentoSucesso{
-			Evento:      "PAGAMENTO_SUCESSO",
-			Versao:      VersaoFato,
-			OcorridoEm:  t.PagoEm.UTC().Format(time.RFC3339),
-			TransacaoID: t.ID,
-			ReservaID:   t.ReservaID,
-			UsuarioID:   t.UsuarioID,
-			ValorTotal:  json.Number(t.ValorTotal),
-			PagoEm:      t.PagoEm.UTC().Format(time.RFC3339),
+			Evento:       "PAGAMENTO_SUCESSO",
+			Versao:       VersaoFato,
+			OcorridoEm:   t.PagoEm.UTC().Format(time.RFC3339),
+			TransacaoID:  t.ID,
+			ReservaID:    t.ReservaID,
+			UsuarioID:    t.UsuarioID,
+			ValorTotal:   json.Number(t.ValorTotal),
+			PagoEm:       t.PagoEm.UTC().Format(time.RFC3339),
+			SessaoID:     t.SessaoID,
+			PoltronasIDs: t.Poltronas,
 		})
 		if err != nil {
 			return Fato{}, err

@@ -168,3 +168,32 @@ func TestListagemTokenValidoSemPapelClienteRecebe403(t *testing.T) {
 		t.Error("a recusa vazou ingresso")
 	}
 }
+
+func TestListagemTrazSessaoEPoltronasQuandoConhecidas(t *testing.T) {
+	a := montarAmbiente(t)
+	com := a.repo.semear(t, "ing-com", usuario1, ingresso.Valido, instanteFixo.Add(time.Minute))
+	com.SessaoID = "f781a9b2-11e2-4f81-a901-8890bc123456"
+	com.Poltronas = []string{"A1", "A2"}
+	a.repo.mu.Lock()
+	a.repo.porID[com.ID] = com
+	a.repo.mu.Unlock()
+	a.repo.semear(t, "ing-sem", usuario1, ingresso.Valido, instanteFixo)
+
+	_, corpo := a.get(t, rota, comToken(t, a, usuario1))
+	lista := decodificarLista(t, corpo)
+	if len(lista) != 2 {
+		t.Fatalf("%d ingressos", len(lista))
+	}
+	if lista[0]["sessao_id"] != com.SessaoID {
+		t.Errorf("sessao_id = %v", lista[0]["sessao_id"])
+	}
+	if p, _ := lista[0]["poltronas"].([]any); len(p) != 2 || p[0] != "A1" || p[1] != "A2" {
+		t.Errorf("poltronas = %v", lista[0]["poltronas"])
+	}
+	if v, ok := lista[1]["sessao_id"]; !ok || v != nil {
+		t.Errorf("sem sessão, sessao_id deve vir null, veio %v (presente: %v)", v, ok)
+	}
+	if p, ok := lista[1]["poltronas"].([]any); !ok || len(p) != 0 {
+		t.Errorf("sem poltronas, a lista deve vir vazia, veio %v", lista[1]["poltronas"])
+	}
+}

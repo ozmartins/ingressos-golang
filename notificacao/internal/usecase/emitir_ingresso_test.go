@@ -257,3 +257,27 @@ func TestFalhaAoGravarRegistroNaoDerrubaEmissao(t *testing.T) {
 		t.Error("a emissão foi perdida por causa do registro de aviso")
 	}
 }
+
+func TestAnuncioComSessaoEPoltronasGuardaNoIngresso(t *testing.T) {
+	c := montar(t)
+	a := anuncioValido()
+	a.SessaoID = "f781a9b2-11e2-4f81-a901-8890bc123456"
+	a.PoltronasIDs = []string{"A1", "A2"}
+	if d, err := c.caso.Executar(context.Background(), a); err != nil || d != Confirmar {
+		t.Fatalf("desfecho = %v, erro = %v", d, err)
+	}
+	i := c.repo.porReserva[reserva1]
+	if i.SessaoID != a.SessaoID || strings.Join(i.Poltronas, ",") != "A1,A2" {
+		t.Errorf("ingresso sem sessão/poltronas do anúncio: %+v", i)
+	}
+}
+
+func TestAnuncioComSessaoMalformadaVaiParaQuarentena(t *testing.T) {
+	c := montar(t)
+	a := anuncioValido()
+	a.SessaoID = "nao-e-uuid"
+	d, err := c.caso.Executar(context.Background(), a)
+	if d != Quarentena || !errors.Is(err, ErrAnuncioInvalido) {
+		t.Fatalf("desfecho = %v, erro = %v", d, err)
+	}
+}

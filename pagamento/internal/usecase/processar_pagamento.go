@@ -21,6 +21,9 @@ type Intencao struct {
 	UsuarioID  string      `json:"usuario_id"`
 	ValorTotal json.Number `json:"valor_total"`
 	ExpiraEm   string      `json:"expira_em"`
+	// Opcionais: só seguem adiante, no fato de sucesso, para descrever o ingresso.
+	SessaoID     string   `json:"sessao_id"`
+	PoltronasIDs []string `json:"poltronas_ids"`
 }
 
 func (i Intencao) Validada() (valor string, expiraEm time.Time, err error) {
@@ -75,6 +78,8 @@ func (uc RegistrarIntencao) Executar(ctx context.Context, i Intencao) (Desfecho,
 
 	agora := uc.Relogio.Agora()
 	nova := transacao.Nova(uc.IDs.Novo(), i.ReservaID, i.UsuarioID, valor, expiraEm, agora)
+	nova.SessaoID = i.SessaoID
+	nova.Poltronas = i.PoltronasIDs
 
 	_, _, err = uc.Repo.CriarSeAusente(ctx, nova)
 	if err != nil {

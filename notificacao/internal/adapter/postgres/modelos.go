@@ -1,6 +1,7 @@
 package postgres
 
 import (
+	"encoding/json"
 	"time"
 
 	"github.com/oseias/ingressos-golang/notificacao/internal/domain/aviso"
@@ -15,6 +16,46 @@ type ingressoRow struct {
 	Status      string     `gorm:"column:status"`
 	UtilizadoEm *time.Time `gorm:"column:utilizado_em"`
 	CriadoEm    time.Time  `gorm:"column:criado_em"`
+	SessaoID    *string    `gorm:"column:sessao_id"`
+	// Poltronas guarda a lista como texto JSON (`["A1","A2"]`): só é lida de volta inteira.
+	Poltronas *string `gorm:"column:poltronas"`
+}
+
+func poltronasParaTexto(p []string) *string {
+	if len(p) == 0 {
+		return nil
+	}
+	b, err := json.Marshal(p)
+	if err != nil {
+		return nil
+	}
+	s := string(b)
+	return &s
+}
+
+func poltronasDeTexto(s *string) []string {
+	if s == nil {
+		return nil
+	}
+	var p []string
+	if err := json.Unmarshal([]byte(*s), &p); err != nil {
+		return nil
+	}
+	return p
+}
+
+func nuloSeVazio(s string) *string {
+	if s == "" {
+		return nil
+	}
+	return &s
+}
+
+func vazioSeNulo(s *string) string {
+	if s == nil {
+		return ""
+	}
+	return *s
 }
 
 func (ingressoRow) TableName() string { return "ingressos_emitidos" }
@@ -23,6 +64,7 @@ func paraLinha(i ingresso.Ingresso) ingressoRow {
 	return ingressoRow{
 		ID: i.ID, ReservaID: i.ReservaID, UsuarioID: i.UsuarioID, CodigoQR: i.CodigoQR,
 		Status: string(i.Status), UtilizadoEm: i.UtilizadoEm, CriadoEm: i.CriadoEm,
+		SessaoID: nuloSeVazio(i.SessaoID), Poltronas: poltronasParaTexto(i.Poltronas),
 	}
 }
 
@@ -30,6 +72,7 @@ func (r ingressoRow) paraDominio() ingresso.Ingresso {
 	return ingresso.Ingresso{
 		ID: r.ID, ReservaID: r.ReservaID, UsuarioID: r.UsuarioID, CodigoQR: r.CodigoQR,
 		Status: ingresso.Status(r.Status), UtilizadoEm: r.UtilizadoEm, CriadoEm: r.CriadoEm,
+		SessaoID: vazioSeNulo(r.SessaoID), Poltronas: poltronasDeTexto(r.Poltronas),
 	}
 }
 

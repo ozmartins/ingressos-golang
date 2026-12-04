@@ -39,6 +39,8 @@ Depois de reservar, a página de pagamento fala com o `pagamento` e a `notificac
 2. O estado é consultado a cada segundo até `PAGO`, `RECUSADO`, `CANCELADO` (prazo vencido) ou `PENDENTE_VERIFICACAO`. O adquirente é simulado no serviço: totais terminados em `,13` ou `,66` são recusados e `,99` fica em verificação.
 3. Aprovado, a página consulta `GET /api/v1/ingressos/meus-ingressos` até aparecer o ingresso da reserva e mostra o código assinado (`codigo_qr`) que a portaria valida.
 
+Logado, o cabeçalho traz "Meus ingressos" (`/meus-ingressos`): a lista de `meus-ingressos` da notificação, com filtro por situação (válidos, utilizados, cancelados). Cada ingresso traz `sessao_id` e `poltronas`; a página resolve no catálogo (`GET /sessoes/{id}`, `/filmes/{id}`, `/salas/{id}`, `/cinemas/{id}`, cada um consultado uma vez) o filme, o cinema, a sala e o horário. Válidos de sessões futuras vêm primeiro; o código da portaria só aparece nos válidos. Ingressos emitidos antes de a notificação receber a sessão aparecem sem esses detalhes.
+
 O botão "Baixar ingresso (PDF)" gera, no próprio navegador (biblioteca `jspdf`, carregada só nesse momento), um PDF A4 com um ingresso por assento (filme, cinema, sala, dia, horário, assento, código do pedido e o código do ingresso para a portaria) e uma página de resumo de valores. Detalhes em `specs/006-ingresso-pdf/`.
 
 Todas as páginas têm no cabeçalho (à esquerda, ao lado dos botões de conta) um ícone de casa que leva à página inicial, preservando aba e filtros da lista. Detalhes em `specs/007-icone-pagina-inicial/`.

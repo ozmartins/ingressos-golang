@@ -1,4 +1,4 @@
-import type { Cinema, Filme, PaginaApi, Sala, SessaoNaGrade } from './tipos'
+import type { Cinema, Filme, PaginaApi, Sala, SessaoCatalogo, SessaoNaGrade } from './tipos'
 
 const TAMANHO_PAGINA = 100
 const LIMITE_PAGINAS = 100
@@ -107,4 +107,28 @@ export async function buscarFilme(id: string): Promise<Filme> {
 /** Sessões do filme em todos os cinemas (a filtragem por futuras e cinemas ativos é do domínio). */
 export function buscarSessoesDoFilme(filmeId: string): Promise<SessaoNaGrade[]> {
   return buscarTodas<SessaoNaGrade>('/api/v1/sessoes', { filme_id: filmeId })
+}
+
+/** Lê um recurso pelo id; `null` quando não existe (404/400). */
+async function buscarPorId<T extends { id: string }>(caminho: string, id: string): Promise<T | null> {
+  const resposta = await fetch(`${base()}${caminho}/${encodeURIComponent(id)}`)
+  if (resposta.status === 404 || resposta.status === 400) return null
+  if (!resposta.ok) {
+    throw new Error(`Falha ao consultar o catálogo (HTTP ${resposta.status}).`)
+  }
+  const corpo: unknown = await resposta.json()
+  if (typeof corpo !== 'object' || corpo === null || typeof (corpo as T).id !== 'string') {
+    throw new Error('Resposta inesperada do catálogo.')
+  }
+  return corpo as T
+}
+
+/** Uma sessão qualquer (inclusive passada ou cancelada); `null` se não existir mais. */
+export function buscarSessao(id: string): Promise<SessaoCatalogo | null> {
+  return buscarPorId<SessaoCatalogo>('/api/v1/sessoes', id)
+}
+
+/** Uma sala qualquer; `null` se não existir mais. */
+export function buscarSala(id: string): Promise<Sala | null> {
+  return buscarPorId<Sala>('/api/v1/salas', id)
 }

@@ -34,7 +34,9 @@ CREATE TABLE ingressos_emitidos (
     codigo_qr VARCHAR(255) NOT NULL UNIQUE, -- Hash/Payload assinado contido no QR Code
     status VARCHAR(50) NOT NULL DEFAULT 'VALIDO', -- VALIDO, UTILIZADO, CANCELADO
     utilizado_em TIMESTAMP WITH TIME ZONE,
-    criado_em TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+    criado_em TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    sessao_id VARCHAR(36), -- sessão comprada (vinda de pagamento.sucesso); nula em ingressos antigos
+    poltronas TEXT -- rótulos das poltronas, como lista JSON; nula em ingressos antigos
 );
 ```
 
@@ -67,9 +69,13 @@ CREATE TABLE registros_notificacao (
   "reserva_id": "9982a1b3-44c1-4221-a123-902183120192",
   "usuario_id": "c394c8b3-76a1-4328-b803-02f5923b7a15",
   "valor_total": 84.00,
-  "pago_em": "2026-08-29T21:35:10Z"
+  "pago_em": "2026-08-29T21:35:10Z",
+  "sessao_id": "f781a9b2-11e2-4f81-a901-8890bc123456",
+  "poltronas_ids": ["A1", "A2"]
 }
 ```
+
+`sessao_id` e `poltronas_ids` vêm do `reserva.criada` e não participam da cobrança: só seguem adiante para a notificação descrever o ingresso. São opcionais: sem eles o ingresso é emitido igual, só sem esses detalhes na listagem.
 
 ---
 
@@ -89,10 +95,14 @@ Lista todos os ingressos válidos e históricos do usuário autenticado.
     "reserva_id": "9982a1b3-44c1-4221-a123-902183120192",
     "codigo_qr": "CINEMA-TOKEN-SIGNED-9982a1b3-44c1",
     "status": "VALIDO",
-    "criado_em": "2026-08-29T21:35:12Z"
+    "criado_em": "2026-08-29T21:35:12Z",
+    "sessao_id": "f781a9b2-11e2-4f81-a901-8890bc123456",
+    "poltronas": ["A1", "A2"]
   }
 ]
 ```
+
+`sessao_id` (detalhes da sessão no catálogo) é `null` e `poltronas` é `[]` em ingressos emitidos antes de o pagamento repassá-los.
 
 ---
 

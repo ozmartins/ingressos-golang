@@ -878,3 +878,57 @@ button {
   opacity: 0.7;
   cursor: progress;
 }
+
+/* Meus ingressos */
+.filtro-ingressos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: var(--espaco);
+}
+
+.lista-ingressos {
+  display: grid;
+  gap: var(--espaco);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cartao-ingresso {
+  display: flex;
+  gap: var(--espaco);
+  padding: var(--espaco);
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+}
+
+.cartao-ingresso-corpo {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  align-content: start;
+}
+
+.cartao-ingresso h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.cartao-ingresso p {
+  margin: 0;
+}
+
+.cartao-ingresso-utilizado,
+.cartao-ingresso-cancelado {
+  opacity: 0.75;
+}
+
+.selo-ingresso-valido {
+  color: var(--ok);
+}
+
+.selo-ingresso-cancelado {
+  color: var(--erro);
+}

@@ -1,6 +1,7 @@
 package postgres
 
 import (
+	"encoding/json"
 	"time"
 
 	"github.com/oseias/ingressos-golang/pagamento/internal/domain/transacao"
@@ -22,6 +23,9 @@ type transacaoRow struct {
 	CriadoEm               time.Time  `gorm:"column:criado_em"`
 	AtualizadoEm           time.Time  `gorm:"column:atualizado_em"`
 	RequestID              *string    `gorm:"column:request_id"`
+	SessaoID               *string    `gorm:"column:sessao_id"`
+	// Poltronas guarda a lista como texto JSON (`["A1","A2"]`): só é lida de volta inteira.
+	Poltronas *string `gorm:"column:poltronas"`
 }
 
 func (transacaoRow) TableName() string { return "transacoes_pagamento" }
@@ -40,6 +44,29 @@ func vazioSeNulo(s *string) string {
 	return *s
 }
 
+func poltronasParaTexto(p []string) *string {
+	if len(p) == 0 {
+		return nil
+	}
+	b, err := json.Marshal(p)
+	if err != nil {
+		return nil
+	}
+	s := string(b)
+	return &s
+}
+
+func poltronasDeTexto(s *string) []string {
+	if s == nil {
+		return nil
+	}
+	var p []string
+	if err := json.Unmarshal([]byte(*s), &p); err != nil {
+		return nil
+	}
+	return p
+}
+
 func paraLinha(t transacao.Transacao) transacaoRow {
 	return transacaoRow{
 		ID: t.ID, ReservaID: t.ReservaID, UsuarioID: t.UsuarioID, ValorTotal: t.ValorTotal,
@@ -50,6 +77,7 @@ func paraLinha(t transacao.Transacao) transacaoRow {
 		CobrancaEmitida:        t.CobrancaEmitida, ResultadoAnunciado: t.ResultadoAnunciado,
 		ExpiraEm: t.ExpiraEm, PagoEm: t.PagoEm, CriadoEm: t.CriadoEm, AtualizadoEm: t.AtualizadoEm,
 		RequestID: nuloSeVazio(t.RequestID),
+		SessaoID:  nuloSeVazio(t.SessaoID), Poltronas: poltronasParaTexto(t.Poltronas),
 	}
 }
 
@@ -63,5 +91,6 @@ func (r transacaoRow) paraDominio() transacao.Transacao {
 		CobrancaEmitida:        r.CobrancaEmitida, ResultadoAnunciado: r.ResultadoAnunciado,
 		ExpiraEm: r.ExpiraEm, PagoEm: r.PagoEm, CriadoEm: r.CriadoEm, AtualizadoEm: r.AtualizadoEm,
 		RequestID: vazioSeNulo(r.RequestID),
+		SessaoID:  vazioSeNulo(r.SessaoID), Poltronas: poltronasDeTexto(r.Poltronas),
 	}
 }

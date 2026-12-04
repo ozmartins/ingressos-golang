@@ -53,6 +53,8 @@ paths:
                       codigo_qr: "CIN1.dxqSEJmBQqG4ghApOEcSkA.9pQ1kZ2mTr8xVbN4hLcE6yWq0dFjIuOa7sPgRtYnMzE"
                       status: "VALIDO"
                       criado_em: "2026-08-29T21:35:12Z"
+                      sessao_id: "f781a9b2-11e2-4f81-a901-8890bc123456"
+                      poltronas: ["A1", "A2"]
                 semIngressos:
                   summary: Pessoa sem nenhum ingresso — lista vazia, não é erro
                   value: []
@@ -203,7 +205,7 @@ components:
   schemas:
     Ingresso:
       type: object
-      required: [ingresso_id, reserva_id, codigo_qr, status, criado_em]
+      required: [ingresso_id, reserva_id, codigo_qr, status, criado_em, sessao_id, poltronas]
       properties:
         ingresso_id: { type: string, format: uuid }
         reserva_id: { type: string, format: uuid }
@@ -212,6 +214,16 @@ components:
           type: string
           enum: [VALIDO, UTILIZADO, CANCELADO]
         criado_em: { type: string, format: date-time }
+        sessao_id:
+          type: [string, "null"]
+          format: uuid
+          description: |
+            Sessão comprada (detalhes no catálogo: `GET /api/v1/sessoes/{id}`).
+            `null` em ingressos emitidos antes de o pagamento repassar a sessão.
+        poltronas:
+          type: array
+          items: { type: string }
+          description: Rótulos das poltronas da reserva (ex. `A1`); vazia quando não informados.
 
     Recusa:
       description: Recusa de entrada na portaria; forma própria, não RFC 9457.

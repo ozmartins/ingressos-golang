@@ -44,6 +44,7 @@ Front (loja, porta 5173)
 
 Admin (painel, porta 5174)
   http://localhost:5174/
+  http://localhost:5174/portaria                Portaria (usuário portaria, senha PORTARIA_USER_PASSWORD do .env)
 
 INFRAESTRUTURA
 --------------

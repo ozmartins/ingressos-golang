@@ -109,11 +109,13 @@ Há três estilos de comunicação, escolhidos por finalidade:
 - **Papel:** emite e valida o ingresso digital.
 - **Consome** `pagamento.sucesso`: cria o ingresso (código assinado por HMAC com
   `INGRESSO_QR_SEGREDO`; idempotente por reserva), guardando a sessão e as
-  poltronas compradas, e dispara o aviso ao comprador (canal e-mail, hoje simulado).
+  poltronas compradas e o valor pago, e dispara o aviso ao comprador (canal e-mail, hoje simulado).
 - **REST:** `GET /api/v1/ingressos/meus-ingressos` (JWT do comprador, filtro por
-  status; cada ingresso traz `sessao_id` e `poltronas`) e `POST /api/v1/ingressos/validar` (**token do dispositivo** (client `portaria-svc`, papel `portaria-validar`) da
-  portaria; marca como utilizado e responde 200 autorizada, 409 reuso/inválido,
-  404 desconhecido).
+  status; cada ingresso traz `sessao_id`, `poltronas` e `valor_total`) e
+  `POST /api/v1/ingressos/validar` (exige o papel `portaria-validar`: o usuário
+  `portaria` na tela Portaria do admin ou o client `portaria-svc` de um
+  dispositivo; marca como utilizado e responde 200 autorizada, 409 reuso,
+  404 desconhecido/inválido).
 - **Para quê:** a emissão é consequência do pagamento, não parte dele; se o aviso
   falhar, o ingresso já está salvo e a venda não é desfeita.
 
@@ -148,7 +150,7 @@ Ambos são SPAs React + Vite, falam só com a API por REST e usam o Keycloak
 (Authorization Code + PKCE, client `cinema-app`). Como as APIs não enviam CORS,
 o servidor do Vite (e o nginx da imagem) faz proxy (`/catalogo` → `:8082`,
 `/estoque` → `:8085`, `/pagamento` → `:8083`, `/notificacao` → `:8084` no front;
-`/identidade` → `:8081` no admin).
+`/identidade` → `:8081` e `/notificacao` → `:8084` no admin).
 
 - **[`front/`](front/README.md) — vitrine do público.** Lista filmes e cinemas,
   mostra a programação e os cinemas de cada filme (`catalogo`, sem login), exige
@@ -156,17 +158,21 @@ o servidor do Vite (e o nginx da imagem) faz proxy (`/catalogo` → `:8082`,
   pagamento e acompanha a cobrança (`pagamento`), busca o ingresso emitido
   (`notificacao`) e oferece o PDF com o código da portaria, gerado no navegador
   (`jspdf`). Em "Meus ingressos" lista os ingressos da pessoa, com filme, cinema,
-  sala, horário e assentos resolvidos no catálogo. Os dados do cartão são validados no navegador e nunca enviados: o
+  sala, horário e assentos resolvidos no catálogo, e o PDF de cada ingresso
+  válido com o valor pago. O pagamento aceita cartão ou PIX. Os dados do cartão são validados no navegador e nunca enviados: o
   `pagamento` só recebe a forma, e o adquirente simulado decide pelos centavos
   do total.
 - **[`admin/`](admin/README.md) — painel administrativo.** Barra lateral, tabelas,
   formulários e confirmação de remoção para o CRUD de filmes, cinemas, salas e
-  sessões do `catalogo` (token Keycloak) e a tela de estado do serviço. É o caminho
+  sessões do `catalogo` (token Keycloak), a tela de estado do serviço e a tela
+  **Portaria**, que valida o código do ingresso (`notificacao`). É o caminho
   para cadastrar sessões, o que por sua vez dispara `sessao.criada` e provisiona as
   poltronas no `estoque`.
 
-> **Validação na portaria:** não há interface para a portaria; `POST
-> /ingressos/validar` é chamado com o token do client `portaria-svc` (Swagger/curl).
+> **Validação na portaria:** no admin, entre com o usuário `portaria` (papel
+> `portaria-validar`, senha `PORTARIA_USER_PASSWORD` do `.env`) e use a tela
+> Portaria. Outros usuários (ex.: `ufsc`) recebem 403. Um dispositivo pode usar o
+> client `portaria-svc` (client credentials) direto na API.
 
 ## Persistência: um banco, um schema por serviço
 

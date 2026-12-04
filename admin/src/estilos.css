@@ -610,14 +610,22 @@ dialog.dialogo::backdrop {
 
 /* ---- Portaria ---------------------------------------------------------- */
 
-.portaria__form {
-  display: grid;
-  grid-template-columns: 1fr auto;
+.portaria__linha {
+  display: flex;
   gap: 12px;
-  align-items: end;
+  align-items: stretch;
 }
 
-.portaria__form input {
+.portaria__linha input {
+  flex: 1;
+  min-width: 0;
+}
+
+.portaria__linha .botao {
+  justify-content: center;
+}
+
+.portaria__linha input {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
@@ -661,7 +669,7 @@ dialog.dialogo::backdrop {
 }
 
 @media (max-width: 640px) {
-  .portaria__form {
-    grid-template-columns: 1fr;
+  .portaria__linha {
+    flex-direction: column;
   }
 }

@@ -84,7 +84,8 @@ export function Portaria() {
         <form className="portaria__form" onSubmit={(e) => void validar(e)}>
           <div className="campo">
             <label htmlFor="codigo-ingresso">Código do ingresso</label>
-            <input
+            <div className="portaria__linha">
+              <input
               id="codigo-ingresso"
               ref={campo}
               type="text"
@@ -95,12 +96,13 @@ export function Portaria() {
               autoFocus
               maxLength={255}
               placeholder="CIN1.…"
-            />
+              />
+              <button type="submit" className="botao botao--primario" disabled={codigo.trim() === '' || painel.tipo === 'validando'}>
+                {painel.tipo === 'validando' ? 'Validando…' : 'Validar'}
+              </button>
+            </div>
             <span className="campo__ajuda">Cole ou leia o código do ingresso. Ao autorizar, o ingresso é marcado como utilizado.</span>
           </div>
-          <button type="submit" className="botao botao--primario" disabled={codigo.trim() === '' || painel.tipo === 'validando'}>
-            {painel.tipo === 'validando' ? 'Validando…' : 'Validar'}
-          </button>
         </form>
       </div>
 

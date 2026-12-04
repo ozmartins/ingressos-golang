@@ -8,6 +8,7 @@ import (
 
 	"os"
 	"path/filepath"
+	"sort"
 	"testing"
 	"time"
 
@@ -130,13 +131,17 @@ func subirAmbiente(t *testing.T) *ambiente {
 	}
 }
 
+// aplicarMigracao aplica, em ordem, todas as migrações "up" do serviço (como o
+// golang-migrate faria), para o esquema do teste nunca ficar atrás do código.
 func aplicarMigracao(t *testing.T, banco *postgres.Banco) {
 	t.Helper()
-	for _, arquivo := range []string{
-		"000001_criar_transacoes.up.sql",
-		"000002_forma_escolhida_depois.up.sql",
-	} {
-		b, err := os.ReadFile(filepath.Join("..", "..", "migrations", arquivo))
+	arquivos, err := filepath.Glob(filepath.Join("..", "..", "migrations", "*.up.sql"))
+	if err != nil || len(arquivos) == 0 {
+		t.Fatalf("listar migrações: %v (%d arquivos)", err, len(arquivos))
+	}
+	sort.Strings(arquivos)
+	for _, arquivo := range arquivos {
+		b, err := os.ReadFile(arquivo)
 		if err != nil {
 			t.Fatalf("ler migração %s: %v", arquivo, err)
 		}

@@ -128,6 +128,8 @@ export interface Ingresso {
   sessao_id?: string | null
   /** Rótulos das poltronas da reserva; vazia quando desconhecidos. */
   poltronas?: string[]
+  /** Valor pago pela reserva inteira, em reais; `null` (ou ausente) em ingressos antigos. */
+  valor_total?: number | null
 }
 
 /** Sessão como o catálogo a devolve em `GET /api/v1/sessoes/{id}` (sem nomes resolvidos). */

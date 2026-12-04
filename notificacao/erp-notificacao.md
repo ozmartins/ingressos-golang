@@ -36,7 +36,8 @@ CREATE TABLE ingressos_emitidos (
     utilizado_em TIMESTAMP WITH TIME ZONE,
     criado_em TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     sessao_id VARCHAR(36), -- sessão comprada (vinda de pagamento.sucesso); nula em ingressos antigos
-    poltronas TEXT -- rótulos das poltronas, como lista JSON; nula em ingressos antigos
+    poltronas TEXT, -- rótulos das poltronas, como lista JSON; nula em ingressos antigos
+    valor_total DECIMAL(10, 2) -- valor pago (de pagamento.sucesso), para o PDF; nulo em ingressos antigos
 );
 ```
 
@@ -75,7 +76,7 @@ CREATE TABLE registros_notificacao (
 }
 ```
 
-`sessao_id` e `poltronas_ids` vêm do `reserva.criada` e não participam da cobrança: só seguem adiante para a notificação descrever o ingresso. São opcionais: sem eles o ingresso é emitido igual, só sem esses detalhes na listagem.
+`sessao_id` e `poltronas_ids` vêm do `reserva.criada` e não participam da cobrança: só seguem adiante para a notificação descrever o ingresso. São opcionais: sem eles o ingresso é emitido igual, só sem esses detalhes na listagem. O `valor_total` também é guardado no ingresso (exato, com centavos) e devolvido na listagem, para o PDF de "Meus ingressos"; se vier, precisa ser um número positivo, senão o anúncio vai para quarentena.
 
 ---
 

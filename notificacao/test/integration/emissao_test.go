@@ -134,3 +134,39 @@ func TestFalhaTransitoriaRetentaAteOLimiteEEntaoVaiParaAQuarentena(t *testing.T)
 		t.Errorf("%d mensagens ainda na fila principal", got)
 	}
 }
+
+func TestDetalhesDaCompraSobrevivemAoBanco(t *testing.T) {
+	a := subirAmbiente(t)
+	reserva, usuario, sessao := uuid.NewString(), uuid.NewString(), uuid.NewString()
+
+	d, err := a.caso(false).Executar(context.Background(), usecase.Anuncio{
+		TransacaoID: uuid.NewString(), ReservaID: reserva, UsuarioID: usuario,
+		PagoEm:   time.Now().UTC().Format(time.RFC3339),
+		SessaoID: sessao, PoltronasIDs: []string{"A1", "B10"}, ValorTotal: "84.10",
+	})
+	if err != nil || d != usecase.Confirmar {
+		t.Fatalf("desfecho = %v, erro = %v", d, err)
+	}
+
+	lista, err := a.Ingressos.ListarPorUsuario(context.Background(), usuario, "")
+	if err != nil || len(lista) != 1 {
+		t.Fatalf("lista = %+v, erro = %v", lista, err)
+	}
+	i := lista[0]
+	if i.SessaoID != sessao || len(i.Poltronas) != 2 || i.Poltronas[1] != "B10" || i.ValorTotal != "84.10" {
+		t.Errorf("detalhes não sobreviveram ao banco: %+v", i)
+	}
+
+	// Anúncio antigo, sem os detalhes: tudo volta vazio, sem erro.
+	outro := uuid.NewString()
+	if _, err := a.caso(false).Executar(context.Background(), usecase.Anuncio{
+		TransacaoID: uuid.NewString(), ReservaID: uuid.NewString(), UsuarioID: outro,
+		PagoEm: time.Now().UTC().Format(time.RFC3339),
+	}); err != nil {
+		t.Fatal(err)
+	}
+	antigos, err := a.Ingressos.ListarPorUsuario(context.Background(), outro, "")
+	if err != nil || len(antigos) != 1 || antigos[0].SessaoID != "" || antigos[0].Poltronas != nil || antigos[0].ValorTotal != "" {
+		t.Errorf("ingresso sem detalhes = %+v, erro = %v", antigos, err)
+	}
+}

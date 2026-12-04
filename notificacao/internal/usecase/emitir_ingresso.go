@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strconv"
 	"time"
 
 	"github.com/oseias/ingressos-golang/notificacao/internal/domain/aviso"
@@ -18,8 +19,9 @@ type Anuncio struct {
 	UsuarioID   string `json:"usuario_id"`
 	PagoEm      string `json:"pago_em"`
 	// Opcionais: descrevem o ingresso na listagem; não entram na emissão em si.
-	SessaoID     string   `json:"sessao_id"`
-	PoltronasIDs []string `json:"poltronas_ids"`
+	SessaoID     string      `json:"sessao_id"`
+	PoltronasIDs []string    `json:"poltronas_ids"`
+	ValorTotal   json.Number `json:"valor_total"`
 }
 
 type Desfecho int
@@ -65,6 +67,7 @@ func (u EmitirIngresso) Executar(ctx context.Context, a Anuncio) (Desfecho, erro
 	}
 	novo.SessaoID = a.SessaoID
 	novo.Poltronas = a.PoltronasIDs
+	novo.ValorTotal = a.ValorTotal.String()
 
 	criado, atual, err := u.Ingressos.CriarSeAusente(ctx, novo)
 	if err != nil {
@@ -128,6 +131,11 @@ func validar(a Anuncio) error {
 	}
 	if a.SessaoID != "" && !uuidBemFormado(a.SessaoID) {
 		return fmt.Errorf("%w: sessao_id malformado", ErrAnuncioInvalido)
+	}
+	if v := a.ValorTotal.String(); v != "" {
+		if f, err := strconv.ParseFloat(v, 64); err != nil || f <= 0 {
+			return fmt.Errorf("%w: valor_total inválido", ErrAnuncioInvalido)
+		}
 	}
 	if a.PagoEm == "" {
 		return fmt.Errorf("%w: pago_em ausente", ErrAnuncioInvalido)

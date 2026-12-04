@@ -36,6 +36,9 @@ type Ingresso struct {
 	// próprios ingressos. Vazios em ingressos de anúncios que não os traziam.
 	SessaoID  string
 	Poltronas []string
+	// ValorTotal é o valor pago (decimal exato em texto, ex. "84.00"); vazio em
+	// ingressos de anúncios que não o traziam.
+	ValorTotal string
 }
 
 func Novo(id, reservaID, usuarioID, codigoQR string, agora time.Time) (Ingresso, error) {

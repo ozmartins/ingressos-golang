@@ -22,21 +22,15 @@ const base: ReservaPagamento = {
 }
 
 describe('codigoPedido', () => {
-  it('tem o formato ING-XXXXXXXX', () => {
+  it('deriva da reserva: ING- + 8 caracteres', () => {
+    expect(codigoPedido({ reservaId: '9982a1b3-44c1-4221-a123-902183120192' })).toBe('ING-9982A1B3')
     expect(codigoPedido(base)).toMatch(/^ING-[0-9A-Z]{8}$/)
   })
 
-  it('é estável para o mesmo pedido, mesmo com os assentos em outra ordem', () => {
-    expect(codigoPedido(base)).toBe(codigoPedido({ ...base }))
-    expect(codigoPedido(base)).toBe(codigoPedido({ ...base, rotulos: ['A2', 'A10', 'B4'] }))
-  })
-
-  it.each([
-    ['assentos', { rotulos: ['A1'] }],
-    ['sessão', { sessaoId: 's2' }],
-    ['prazo da reserva', { expiraEm: '2026-11-15T22:10:00.000Z' }],
-  ])('muda com outro(a) %s', (_nome, mudanca) => {
-    expect(codigoPedido({ ...base, ...mudanca })).not.toBe(codigoPedido(base))
+  it('é estável para a mesma reserva e muda com outra', () => {
+    const mesmaReserva: ReservaPagamento = { ...base, rotulos: ['A1'] }
+    expect(codigoPedido(base)).toBe(codigoPedido(mesmaReserva))
+    expect(codigoPedido({ ...base, reservaId: 'abcdef12-0000' })).not.toBe(codigoPedido(base))
   })
 })
 

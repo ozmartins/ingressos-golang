@@ -3,6 +3,7 @@ package http
 import (
 	"bytes"
 	"net/http"
+	"strings"
 	"testing"
 	"time"
 
@@ -174,6 +175,7 @@ func TestListagemTrazSessaoEPoltronasQuandoConhecidas(t *testing.T) {
 	com := a.repo.semear(t, "ing-com", usuario1, ingresso.Valido, instanteFixo.Add(time.Minute))
 	com.SessaoID = "f781a9b2-11e2-4f81-a901-8890bc123456"
 	com.Poltronas = []string{"A1", "A2"}
+	com.ValorTotal = "84.00"
 	a.repo.mu.Lock()
 	a.repo.porID[com.ID] = com
 	a.repo.mu.Unlock()
@@ -189,6 +191,12 @@ func TestListagemTrazSessaoEPoltronasQuandoConhecidas(t *testing.T) {
 	}
 	if p, _ := lista[0]["poltronas"].([]any); len(p) != 2 || p[0] != "A1" || p[1] != "A2" {
 		t.Errorf("poltronas = %v", lista[0]["poltronas"])
+	}
+	if !strings.Contains(string(corpo), `"valor_total":84.00`) {
+		t.Errorf("valor_total deve ser numérico e preservar centavos: %s", corpo)
+	}
+	if v, ok := lista[1]["valor_total"]; !ok || v != nil {
+		t.Errorf("sem valor, valor_total deve vir null, veio %v (presente: %v)", v, ok)
 	}
 	if v, ok := lista[1]["sessao_id"]; !ok || v != nil {
 		t.Errorf("sem sessão, sessao_id deve vir null, veio %v (presente: %v)", v, ok)

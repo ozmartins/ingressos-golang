@@ -4,8 +4,10 @@ import { NaoAutenticado } from '../api/http'
 import { listarMeusIngressos } from '../api/notificacao'
 import type { Ingresso } from '../api/tipos'
 import { formatarDiaDe, formatarHora } from '../dominio/formatar'
+import { montarIngressos, type IngressoPdf } from '../dominio/ingressoPdf'
 import { limparSessao, type Sessao } from '../dominio/keycloak'
 import {
+  dadosPdf,
   detalharIngressos,
   filtrarIngressos,
   ordenarIngressos,
@@ -17,6 +19,7 @@ import {
 import { irParaLogin, useGuardaLogin } from '../hooks/useGuardaLogin'
 import { useRecurso } from '../hooks/useRecurso'
 import { interceptarClique, navegar } from '../hooks/useRota'
+import { baixarIngressoPdf } from '../infra/gerarPdf'
 
 const nuloSe =
   <T,>(tipo: new () => Error, f: (id: string) => Promise<T>) =>
@@ -31,6 +34,8 @@ export interface CarregadoresMeusIngressos {
   catalogo: ConsultasCatalogo
   irParaLogin: (retorno: string) => void
   agora: () => number
+  /** Gera e baixa o PDF do ingresso. */
+  gerarPdf: (ingresso: IngressoPdf) => Promise<void>
 }
 
 const PADRAO: CarregadoresMeusIngressos = {
@@ -43,6 +48,7 @@ const PADRAO: CarregadoresMeusIngressos = {
   },
   irParaLogin,
   agora: Date.now,
+  gerarPdf: baixarIngressoPdf,
 }
 
 const FILTROS: { valor: FiltroIngressos; rotulo: string }[] = [
@@ -136,7 +142,7 @@ function ListaAutenticada({ token, c }: { token: string; c: CarregadoresMeusIngr
             <ul className="lista-ingressos">
               {visiveis.map((i) => (
                 <li key={i.ingresso.ingresso_id}>
-                  <CartaoIngresso item={i} />
+                  <CartaoIngresso item={i} gerarPdf={c.gerarPdf} />
                 </li>
               ))}
             </ul>
@@ -147,8 +153,22 @@ function ListaAutenticada({ token, c }: { token: string; c: CarregadoresMeusIngr
   )
 }
 
-function CartaoIngresso({ item }: { item: IngressoDetalhado }) {
+function CartaoIngresso({ item, gerarPdf }: { item: IngressoDetalhado; gerarPdf: (i: IngressoPdf) => Promise<void> }) {
   const { ingresso, sessao, poltronas } = item
+  const dados = dadosPdf(item)
+  const [pdf, setPdf] = useState<'ocioso' | 'gerando' | 'erro'>('ocioso')
+
+  async function baixar() {
+    if (!dados || pdf === 'gerando') return
+    setPdf('gerando')
+    try {
+      await gerarPdf(montarIngressos(dados, ingresso.codigo_qr))
+      setPdf('ocioso')
+    } catch {
+      setPdf('erro')
+    }
+  }
+
   const titulo = sessao?.filmeTitulo ?? 'Ingresso'
   const inicio = sessao ? new Date(sessao.inicio) : null
   return (
@@ -181,6 +201,18 @@ function CartaoIngresso({ item }: { item: IngressoDetalhado }) {
             <summary>Código para a portaria</summary>
             <code className="codigo-ingresso">{ingresso.codigo_qr}</code>
           </details>
+        ) : null}
+        {dados ? (
+          <p>
+            <button type="button" className="botao botao-secundario" onClick={() => void baixar()} disabled={pdf === 'gerando'} aria-busy={pdf === 'gerando'}>
+              {pdf === 'gerando' ? 'Gerando PDF…' : 'Baixar ingresso (PDF)'}
+            </button>
+          </p>
+        ) : null}
+        {pdf === 'erro' ? (
+          <p className="estado-erro" role="alert">
+            Não foi possível gerar o PDF. Tente novamente.
+          </p>
         ) : null}
         <p className="cartao-meta">Emitido em {formatarDiaDe(new Date(ingresso.criado_em))} {formatarHora(new Date(ingresso.criado_em))}</p>
       </div>

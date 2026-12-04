@@ -19,6 +19,8 @@ type ingressoRow struct {
 	SessaoID    *string    `gorm:"column:sessao_id"`
 	// Poltronas guarda a lista como texto JSON (`["A1","A2"]`): só é lida de volta inteira.
 	Poltronas *string `gorm:"column:poltronas"`
+	// ValorTotal é DECIMAL(10,2) no banco, lido e gravado como texto (sem ponto flutuante).
+	ValorTotal *string `gorm:"column:valor_total"`
 }
 
 func poltronasParaTexto(p []string) *string {
@@ -65,6 +67,7 @@ func paraLinha(i ingresso.Ingresso) ingressoRow {
 		ID: i.ID, ReservaID: i.ReservaID, UsuarioID: i.UsuarioID, CodigoQR: i.CodigoQR,
 		Status: string(i.Status), UtilizadoEm: i.UtilizadoEm, CriadoEm: i.CriadoEm,
 		SessaoID: nuloSeVazio(i.SessaoID), Poltronas: poltronasParaTexto(i.Poltronas),
+		ValorTotal: nuloSeVazio(i.ValorTotal),
 	}
 }
 
@@ -73,6 +76,7 @@ func (r ingressoRow) paraDominio() ingresso.Ingresso {
 		ID: r.ID, ReservaID: r.ReservaID, UsuarioID: r.UsuarioID, CodigoQR: r.CodigoQR,
 		Status: ingresso.Status(r.Status), UtilizadoEm: r.UtilizadoEm, CriadoEm: r.CriadoEm,
 		SessaoID: vazioSeNulo(r.SessaoID), Poltronas: poltronasDeTexto(r.Poltronas),
+		ValorTotal: vazioSeNulo(r.ValorTotal),
 	}
 }
 

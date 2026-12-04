@@ -1,4 +1,5 @@
 import type { Cinema, Filme, Ingresso, Sala, SessaoCatalogo, StatusIngresso } from '../api/tipos'
+import type { DadosPdf } from './ingressoPdf'
 
 /** O que a página mostra de cada sessão comprada, já com nomes resolvidos no catálogo. */
 export interface DetalheSessao {
@@ -103,4 +104,29 @@ export function ordenarIngressos(lista: IngressoDetalhado[], agora: number = Dat
 
 export function filtrarIngressos(lista: IngressoDetalhado[], filtro: FiltroIngressos): IngressoDetalhado[] {
   return filtro === 'TODOS' ? lista : lista.filter((i) => i.ingresso.status === filtro)
+}
+
+/**
+ * Dados do PDF de um ingresso válido, ou `null` quando falta algo para montá-lo
+ * (sessão não resolvida, poltronas ou valor pago desconhecidos). O valor é o que
+ * foi pago, não o preço atual da sessão; o preço por assento é o total dividido
+ * pelo número de assentos.
+ */
+export function dadosPdf(item: IngressoDetalhado): DadosPdf | null {
+  const { ingresso, sessao, poltronas } = item
+  const valor = ingresso.valor_total
+  if (ingresso.status !== 'VALIDO' || !sessao || poltronas.length === 0 || typeof valor !== 'number' || !(valor > 0)) return null
+  const totalCentavos = Math.round(valor * 100)
+  return {
+    reservaId: ingresso.reserva_id,
+    filmeTitulo: sessao.filmeTitulo,
+    ...(sessao.classificacao ? { classificacao: sessao.classificacao } : {}),
+    cinemaNome: sessao.cinemaNome,
+    sala: sessao.sala,
+    inicio: sessao.inicio,
+    rotulos: poltronas,
+    precoCentavos: Math.round(totalCentavos / poltronas.length),
+    taxaCentavos: 0,
+    totalCentavos,
+  }
 }

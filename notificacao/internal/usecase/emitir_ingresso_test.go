@@ -2,6 +2,7 @@ package usecase
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 
 	"strings"
@@ -263,12 +264,13 @@ func TestAnuncioComSessaoEPoltronasGuardaNoIngresso(t *testing.T) {
 	a := anuncioValido()
 	a.SessaoID = "f781a9b2-11e2-4f81-a901-8890bc123456"
 	a.PoltronasIDs = []string{"A1", "A2"}
+	a.ValorTotal = "84.00"
 	if d, err := c.caso.Executar(context.Background(), a); err != nil || d != Confirmar {
 		t.Fatalf("desfecho = %v, erro = %v", d, err)
 	}
 	i := c.repo.porReserva[reserva1]
-	if i.SessaoID != a.SessaoID || strings.Join(i.Poltronas, ",") != "A1,A2" {
-		t.Errorf("ingresso sem sessão/poltronas do anúncio: %+v", i)
+	if i.SessaoID != a.SessaoID || strings.Join(i.Poltronas, ",") != "A1,A2" || i.ValorTotal != "84.00" {
+		t.Errorf("ingresso sem sessão/poltronas/valor do anúncio: %+v", i)
 	}
 }
 
@@ -279,5 +281,23 @@ func TestAnuncioComSessaoMalformadaVaiParaQuarentena(t *testing.T) {
 	d, err := c.caso.Executar(context.Background(), a)
 	if d != Quarentena || !errors.Is(err, ErrAnuncioInvalido) {
 		t.Fatalf("desfecho = %v, erro = %v", d, err)
+	}
+}
+
+func TestAnuncioComValorInvalidoVaiParaQuarentena(t *testing.T) {
+	for _, valor := range []string{"0", "-1.00", "abc"} {
+		c := montar(t)
+		a := anuncioValido()
+		a.ValorTotal = json.Number(valor)
+		if d, err := c.caso.Executar(context.Background(), a); d != Quarentena || !errors.Is(err, ErrAnuncioInvalido) {
+			t.Errorf("valor %q: desfecho = %v, erro = %v", valor, d, err)
+		}
+	}
+}
+
+func TestDecodificaValorDoFatoDePagamento(t *testing.T) {
+	a, err := DecodificarAnuncio([]byte(`{"valor_total":84.00,"reserva_id":"x"}`))
+	if err != nil || a.ValorTotal.String() != "84.00" {
+		t.Fatalf("valor = %q, erro = %v (os centavos devem ser preservados)", a.ValorTotal, err)
 	}
 }

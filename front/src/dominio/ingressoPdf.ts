@@ -34,27 +34,22 @@ function compararAssentos(a: string, b: string): number {
   return a.localeCompare(b)
 }
 
-function fnv1a(texto: string, semente: number): number {
-  let h = semente >>> 0
-  for (let i = 0; i < texto.length; i++) {
-    h ^= texto.charCodeAt(i)
-    h = Math.imul(h, 0x01000193) >>> 0
-  }
-  return h
-}
+/** O que o PDF precisa de uma compra; a reserva da página de pagamento já tem esse formato. */
+export type DadosPdf = Pick<
+  ReservaPagamento,
+  'reservaId' | 'filmeTitulo' | 'classificacao' | 'cinemaNome' | 'sala' | 'inicio' | 'rotulos' | 'precoCentavos' | 'taxaCentavos' | 'totalCentavos'
+>
 
-/** Código estável do pedido (mesma reserva → mesmo código): "ING-" + 8 caracteres. Não é prova de validade. */
-export function codigoPedido(reserva: ReservaPagamento): string {
-  const base = `${reserva.sessaoId}|${[...reserva.rotulos].sort(compararAssentos).join(',')}|${reserva.expiraEm}`
-  const a = fnv1a(base, 0x811c9dc5).toString(36)
-  const b = fnv1a(base, 0x9747b28c).toString(36)
-  return `ING-${(a + b).padEnd(8, '0').slice(0, 8).toUpperCase()}`
+/** Código curto do pedido, derivado da reserva (mesma reserva → mesmo código): "ING-" + 8 caracteres. Não é prova de validade. */
+export function codigoPedido(dados: Pick<DadosPdf, 'reservaId'>): string {
+  const base = dados.reservaId.replace(/[^0-9a-zA-Z]/g, '').toUpperCase()
+  return `ING-${base.padEnd(8, '0').slice(0, 8)}`
 }
 
 const dois = (n: number) => String(n).padStart(2, '0')
 
 /** "ingresso-duna-15-11-1600.pdf": título sem acentos, só [a-z0-9-], até 40 caracteres. */
-export function nomeArquivoIngresso(reserva: ReservaPagamento): string {
+export function nomeArquivoIngresso(reserva: Pick<DadosPdf, 'filmeTitulo' | 'inicio'>): string {
   const titulo =
     reserva.filmeTitulo
       .normalize('NFD')
@@ -72,7 +67,7 @@ export function nomeArquivoIngresso(reserva: ReservaPagamento): string {
  * Conteúdo do documento já formatado: um ingresso por assento, resumo de valores,
  * o código emitido pela notificação (`codigoIngresso`) e o aviso. Sem dado de cartão.
  */
-export function montarIngressos(reserva: ReservaPagamento, codigoIngresso: string): IngressoPdf {
+export function montarIngressos(reserva: DadosPdf, codigoIngresso: string): IngressoPdf {
   const inicio = new Date(reserva.inicio)
   const comum = {
     filme: reserva.filmeTitulo,

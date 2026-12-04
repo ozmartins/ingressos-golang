@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { Cinema, Filme, Ingresso, Sala, SessaoCatalogo } from '../api/tipos'
-import { detalharIngressos, filtrarIngressos, ordenarIngressos, type ConsultasCatalogo, type IngressoDetalhado } from './meusIngressos'
+import { dadosPdf, detalharIngressos, filtrarIngressos, ordenarIngressos, type ConsultasCatalogo, type IngressoDetalhado } from './meusIngressos'
 
 const ingresso = (id: string, extra: Partial<Ingresso> = {}): Ingresso => ({
   ingresso_id: id,
@@ -84,5 +84,38 @@ describe('ordenarIngressos e filtrarIngressos', () => {
     const lista = [item('a', 'VALIDO', null), item('b', 'UTILIZADO', null)]
     expect(filtrarIngressos(lista, 'TODOS')).toHaveLength(2)
     expect(filtrarIngressos(lista, 'UTILIZADO').map((i) => i.ingresso.ingresso_id)).toEqual(['b'])
+  })
+})
+
+describe('dadosPdf', () => {
+  const detalhe = { filmeTitulo: 'Rocky', classificacao: '12', posterUrl: null, cinemaNome: 'Cine Centro', sala: 3, inicio: '2026-12-20T20:00:00Z' }
+  const item = (extra: Partial<Ingresso> = {}, sessao: IngressoDetalhado['sessao'] = detalhe, poltronas = ['A1', 'A2']): IngressoDetalhado => ({
+    ingresso: ingresso('i1', { valor_total: 60.26, ...extra }),
+    sessao,
+    poltronas,
+  })
+
+  it('usa o valor pago (não o preço atual) e a reserva como pedido', () => {
+    expect(dadosPdf(item())).toEqual({
+      reservaId: 'r-i1',
+      filmeTitulo: 'Rocky',
+      classificacao: '12',
+      cinemaNome: 'Cine Centro',
+      sala: 3,
+      inicio: '2026-12-20T20:00:00Z',
+      rotulos: ['A1', 'A2'],
+      precoCentavos: 3013,
+      taxaCentavos: 0,
+      totalCentavos: 6026,
+    })
+  })
+
+  it.each([
+    ['sem valor pago', item({ valor_total: null })],
+    ['sem sessão resolvida', item({}, null)],
+    ['sem poltronas', item({}, detalhe, [])],
+    ['utilizado', item({ status: 'UTILIZADO' })],
+  ])('%s: sem PDF', (_nome, i) => {
+    expect(dadosPdf(i)).toBeNull()
   })
 })

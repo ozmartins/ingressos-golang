@@ -71,8 +71,9 @@ type ingressoResposta struct {
 	Status     string `json:"status"`
 	CriadoEm   string `json:"criado_em"`
 	// Sempre presentes: `null` e `[]` quando o anúncio de pagamento não os trouxe.
-	SessaoID  *string  `json:"sessao_id"`
-	Poltronas []string `json:"poltronas"`
+	SessaoID   *string      `json:"sessao_id"`
+	Poltronas  []string     `json:"poltronas"`
+	ValorTotal *json.Number `json:"valor_total"`
 }
 
 func (a *API) listar(w http.ResponseWriter, r *http.Request) {
@@ -112,6 +113,11 @@ func (a *API) listar(w http.ResponseWriter, r *http.Request) {
 		if i.SessaoID != "" {
 			sessaoID = &i.SessaoID
 		}
+		var valor *json.Number
+		if i.ValorTotal != "" {
+			v := json.Number(i.ValorTotal)
+			valor = &v
+		}
 		poltronas := i.Poltronas
 		if poltronas == nil {
 			poltronas = []string{}
@@ -119,7 +125,7 @@ func (a *API) listar(w http.ResponseWriter, r *http.Request) {
 		corpo = append(corpo, ingressoResposta{
 			IngressoID: i.ID, ReservaID: i.ReservaID, CodigoQR: i.CodigoQR,
 			Status: string(i.Status), CriadoEm: i.CriadoEm.UTC().Format(time.RFC3339),
-			SessaoID: sessaoID, Poltronas: poltronas,
+			SessaoID: sessaoID, Poltronas: poltronas, ValorTotal: valor,
 		})
 	}
 	responderJSON(w, http.StatusOK, corpo)

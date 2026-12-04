@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { NaoAutenticado } from '../api/http'
 import type { Cinema, Filme, Ingresso, Sala } from '../api/tipos'
+import type { IngressoPdf } from '../dominio/ingressoPdf'
 import type { Sessao } from '../dominio/keycloak'
 import { PaginaMeusIngressos, type CarregadoresMeusIngressos } from './PaginaMeusIngressos'
 
@@ -17,6 +18,7 @@ const ingresso = (id: string, extra: Partial<Ingresso> = {}): Ingresso => ({
   criado_em: '2026-11-01T10:00:00Z',
   sessao_id: 's1',
   poltronas: ['A1', 'A2'],
+  valor_total: 60,
   ...extra,
 })
 
@@ -109,5 +111,30 @@ describe('PaginaMeusIngressos', () => {
     const irParaLogin = vi.fn()
     render(<PaginaMeusIngressos sessao={login} carregadores={carregadores(new NaoAutenticado(), { irParaLogin })} />)
     await vi.waitFor(() => expect(irParaLogin).toHaveBeenCalledWith('/meus-ingressos'))
+  })
+
+  it('baixa o PDF com o código e o valor pago; sem valor, não oferece o PDF', async () => {
+    const gerarPdf = vi.fn<(i: IngressoPdf) => Promise<void>>(() => Promise.resolve())
+    render(
+      <PaginaMeusIngressos
+        sessao={login}
+        carregadores={carregadores([ingresso('i1'), ingresso('antigo', { valor_total: null, criado_em: '2026-10-01T10:00:00Z' })], { gerarPdf })}
+      />,
+    )
+    const [comValor, semValor] = await screen.findAllByRole('article')
+    expect(within(semValor).queryByRole('button', { name: 'Baixar ingresso (PDF)' })).toBeNull()
+    await userEvent.click(within(comValor).getByRole('button', { name: 'Baixar ingresso (PDF)' }))
+    expect(gerarPdf).toHaveBeenCalledTimes(1)
+    const pdf = gerarPdf.mock.calls[0][0]
+    expect(pdf.codigoIngresso).toBe('CIN1.codigo-i1')
+    expect(pdf.ingressos.map((i) => i.assento)).toEqual(['A1', 'A2'])
+    expect(pdf.resumo.total.replace(/\s/g, ' ')).toBe('R$ 60,00')
+  })
+
+  it('falha ao gerar o PDF: avisa no próprio cartão', async () => {
+    const gerarPdf = vi.fn(() => Promise.reject(new Error('falhou')))
+    render(<PaginaMeusIngressos sessao={login} carregadores={carregadores([ingresso('i1')], { gerarPdf })} />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Baixar ingresso (PDF)' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível gerar o PDF')
   })
 })

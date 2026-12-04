@@ -55,6 +55,7 @@ paths:
                       criado_em: "2026-08-29T21:35:12Z"
                       sessao_id: "f781a9b2-11e2-4f81-a901-8890bc123456"
                       poltronas: ["A1", "A2"]
+                      valor_total: 84.00
                 semIngressos:
                   summary: Pessoa sem nenhum ingresso — lista vazia, não é erro
                   value: []
@@ -205,7 +206,7 @@ components:
   schemas:
     Ingresso:
       type: object
-      required: [ingresso_id, reserva_id, codigo_qr, status, criado_em, sessao_id, poltronas]
+      required: [ingresso_id, reserva_id, codigo_qr, status, criado_em, sessao_id, poltronas, valor_total]
       properties:
         ingresso_id: { type: string, format: uuid }
         reserva_id: { type: string, format: uuid }
@@ -224,6 +225,11 @@ components:
           type: array
           items: { type: string }
           description: Rótulos das poltronas da reserva (ex. `A1`); vazia quando não informados.
+        valor_total:
+          type: [number, "null"]
+          description: |
+            Valor pago pela reserva inteira, com centavos (ex. `84.00`).
+            `null` em ingressos emitidos antes de a notificação guardá-lo.
 
     Recusa:
       description: Recusa de entrada na portaria; forma própria, não RFC 9457.

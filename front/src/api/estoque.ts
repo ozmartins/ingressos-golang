@@ -1,16 +1,11 @@
+import { NaoAutenticado } from './http'
 import type { MapaPoltronas, Poltrona, Problem, RespostaBloqueio } from './tipos'
 
 function base(): string {
   return (import.meta.env.VITE_ESTOQUE_URL ?? '/estoque').replace(/\/$/, '')
 }
 
-/** Token ausente, expirado ou recusado: é preciso entrar de novo. */
-export class NaoAutenticado extends Error {
-  constructor() {
-    super('Sessão de login expirada.')
-    this.name = 'NaoAutenticado'
-  }
-}
+export { NaoAutenticado } from './http'
 
 /** A sessão não aceita reserva ou não tem mapa de poltronas. */
 export class SessaoIndisponivel extends Error {

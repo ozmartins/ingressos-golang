@@ -33,7 +33,13 @@ O `estoque` (mapa de assentos e reservas) também não envia CORS: `/estoque/*` 
 
 O botão "Comprar Ingressos" abre `/cinemas/{cinemaId}/filmes/{filmeId}/comprar?sessao={id}`. A rota exige login: sem sessão, o usuário vai ao Keycloak e volta à mesma página. Selecionar assentos e "Continuar" cria a reserva temporária no `estoque` (requer o serviço no ar na porta 8085). Detalhes em `specs/003-selecao-assentos/`.
 
-Na tela "Pagamento aprovado" o botão "Baixar ingresso (PDF)" gera, no próprio navegador (biblioteca `jspdf`, carregada só nesse momento), um PDF A4 com um ingresso por assento (filme, cinema, sala, dia, horário, assento, código do pedido) e uma página de resumo de valores. O pagamento é simulado, então o documento traz o aviso de que não vale como ingresso real. Detalhes em `specs/006-ingresso-pdf/`.
+Depois de reservar, a página de pagamento fala com o `pagamento` e a `notificacao`, também por proxy (`/pagamento/*` → `http://localhost:8083/*`, `/notificacao/*` → `http://localhost:8084/*`; bases configuráveis por `VITE_PAGAMENTO_URL` e `VITE_NOTIFICACAO_URL`):
+
+1. "Pagar" valida o cartão **só no navegador** e envia ao `pagamento` apenas a forma (`POST /api/v1/pagamentos/reserva/{reserva_id}` com `CARTAO_CREDITO`). Como a transação nasce do evento `reserva.criada`, um 404 logo após reservar é repetido até ela existir; um 409 "forma já escolhida" (página recarregada) só passa a acompanhar.
+2. O estado é consultado a cada segundo até `PAGO`, `RECUSADO`, `CANCELADO` (prazo vencido) ou `PENDENTE_VERIFICACAO`. O adquirente é simulado no serviço: totais terminados em `,13` ou `,66` são recusados e `,99` fica em verificação.
+3. Aprovado, a página consulta `GET /api/v1/ingressos/meus-ingressos` até aparecer o ingresso da reserva e mostra o código assinado (`codigo_qr`) que a portaria valida.
+
+O botão "Baixar ingresso (PDF)" gera, no próprio navegador (biblioteca `jspdf`, carregada só nesse momento), um PDF A4 com um ingresso por assento (filme, cinema, sala, dia, horário, assento, código do pedido e o código do ingresso para a portaria) e uma página de resumo de valores. Detalhes em `specs/006-ingresso-pdf/`.
 
 Todas as páginas têm no cabeçalho (à esquerda, ao lado dos botões de conta) um ícone de casa que leva à página inicial, preservando aba e filtros da lista. Detalhes em `specs/007-icone-pagina-inicial/`.
 

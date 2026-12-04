@@ -1,7 +1,7 @@
 import { formatarCentavos, formatarDiaDe, formatarHora } from './formatar'
 import type { ReservaPagamento } from './reservaPagamento'
 
-export const AVISO_SIMULACAO = 'Pagamento simulado: este documento não tem validade para entrada.'
+export const AVISO_PORTARIA = 'Apresente o código do ingresso na portaria. O mesmo código vale para todos os assentos deste pedido e só pode ser usado uma vez.'
 
 export interface IngressoDoAssento {
   assento: string
@@ -15,6 +15,8 @@ export interface IngressoDoAssento {
 
 export interface IngressoPdf {
   codigoPedido: string
+  /** Código assinado emitido pelo serviço de notificação, validado na portaria. */
+  codigoIngresso: string
   nomeArquivo: string
   aviso: string
   resumo: { quantidade: number; ingressos: string; taxa: string; total: string }
@@ -66,8 +68,11 @@ export function nomeArquivoIngresso(reserva: ReservaPagamento): string {
   return `ingresso-${titulo}-${dois(inicio.getDate())}-${dois(inicio.getMonth() + 1)}-${dois(inicio.getHours())}${dois(inicio.getMinutes())}.pdf`
 }
 
-/** Conteúdo do documento já formatado: um ingresso por assento, resumo de valores, código e aviso. Sem dado de cartão. */
-export function montarIngressos(reserva: ReservaPagamento): IngressoPdf {
+/**
+ * Conteúdo do documento já formatado: um ingresso por assento, resumo de valores,
+ * o código emitido pela notificação (`codigoIngresso`) e o aviso. Sem dado de cartão.
+ */
+export function montarIngressos(reserva: ReservaPagamento, codigoIngresso: string): IngressoPdf {
   const inicio = new Date(reserva.inicio)
   const comum = {
     filme: reserva.filmeTitulo,
@@ -79,8 +84,9 @@ export function montarIngressos(reserva: ReservaPagamento): IngressoPdf {
   }
   return {
     codigoPedido: codigoPedido(reserva),
+    codigoIngresso,
     nomeArquivo: nomeArquivoIngresso(reserva),
-    aviso: AVISO_SIMULACAO,
+    aviso: AVISO_PORTARIA,
     resumo: {
       quantidade: reserva.rotulos.length,
       ingressos: formatarCentavos(reserva.precoCentavos * reserva.rotulos.length),

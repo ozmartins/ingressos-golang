@@ -55,11 +55,23 @@ function campo(doc: jsPDF, rotulo: string, valor: string, y: number): number {
   return y + 7 + linhas.length * 6 + 8
 }
 
+/** Código do ingresso (longo, assinado) em fonte monoespaçada, quebrado na largura útil. */
+function codigoIngresso(doc: jsPDF, codigo: string, y: number) {
+  doc.setFont('helvetica', 'normal')
+  doc.setFontSize(10)
+  doc.setTextColor(90, 90, 90)
+  doc.text('CÓDIGO DO INGRESSO (PORTARIA)', MARGEM, y)
+  doc.setFont('courier', 'bold')
+  doc.setFontSize(10)
+  doc.setTextColor(20, 20, 20)
+  doc.text(doc.splitTextToSize(codigo, UTIL) as string[], MARGEM, y + 6)
+}
+
 /** Monta o documento: uma página por ingresso (assento) e uma página própria de resumo (N+1 páginas). */
 export async function gerarDocumento(ingresso: IngressoPdf): Promise<jsPDF> {
   const { jsPDF: Documento } = await import('jspdf')
   const doc = new Documento({ unit: 'mm', format: 'a4', orientation: 'portrait' })
-  doc.setProperties({ title: `Ingresso ${ingresso.codigoPedido}`, subject: 'Ingresso (simulação)', creator: 'Ingressos' })
+  doc.setProperties({ title: `Ingresso ${ingresso.codigoPedido}`, subject: 'Ingresso', creator: 'Ingressos' })
   const total = ingresso.ingressos.length + 1
 
   ingresso.ingressos.forEach((item, indice) => {
@@ -95,6 +107,7 @@ export async function gerarDocumento(ingresso: IngressoPdf): Promise<jsPDF> {
     doc.setFontSize(54)
     doc.setTextColor(20, 20, 20)
     doc.text(item.assento, LARGURA / 2, y + 38, { align: 'center' })
+    codigoIngresso(doc, ingresso.codigoIngresso, y + 58)
 
     rodape(doc, ingresso.aviso, ingresso.codigoPedido, indice + 1, total)
   })
@@ -107,7 +120,8 @@ export async function gerarDocumento(ingresso: IngressoPdf): Promise<jsPDF> {
   y = campo(doc, 'Taxa', ingresso.resumo.taxa, y)
   doc.setLineWidth(0.4)
   doc.line(MARGEM, y - 2, LARGURA - MARGEM, y - 2)
-  campo(doc, 'Total', ingresso.resumo.total, y + 4)
+  y = campo(doc, 'Total', ingresso.resumo.total, y + 4)
+  codigoIngresso(doc, ingresso.codigoIngresso, y + 4)
   rodape(doc, ingresso.aviso, ingresso.codigoPedido, total, total)
   return doc
 }

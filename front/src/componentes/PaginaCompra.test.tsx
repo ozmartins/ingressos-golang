@@ -166,6 +166,7 @@ describe('PaginaCompra — reserva', () => {
     expect(reservar).toHaveBeenCalledWith('s1', ['A1'], 'tok')
     expect(lerReserva('c1', 'f1', null)).toMatchObject({
       sessaoId: 's1',
+      reservaId: 'r',
       filmeTitulo: 'Eu Sou O Rocky',
       classificacao: '12',
       cinemaNome: 'Cine Centro',

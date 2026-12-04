@@ -260,6 +260,7 @@ function CompraAutenticada({ cinemaId, filmeId, token, c }: Interna) {
           cinemaId,
           filmeId,
           sessaoId,
+          reservaId: r.reserva_id,
           filmeTitulo: titulo,
           classificacao: classificacao_etaria,
           posterUrl: imagem_url ?? null,

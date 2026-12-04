@@ -49,8 +49,3 @@ export function validarCartao(dados: DadosCartao, agora: Date = new Date()): Err
 
   return erros
 }
-
-/** Cartão de teste que simula recusa: número terminado em 0000. */
-export function cartaoRecusado(numero: string): boolean {
-  return soDigitos(numero).endsWith('0000')
-}

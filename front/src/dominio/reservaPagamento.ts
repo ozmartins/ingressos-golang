@@ -5,6 +5,8 @@ export interface ReservaPagamento {
   cinemaId: string
   filmeId: string
   sessaoId: string
+  /** Reserva criada no estoque; é a chave do pagamento e do ingresso. */
+  reservaId: string
   filmeTitulo: string
   /** Classificação etária do filme (ausente em reservas gravadas antes do ingresso em PDF). */
   classificacao?: string
@@ -54,6 +56,7 @@ export function lerReserva(cinemaId: string, filmeId: string, usuarioId: string 
       r.cinemaId === cinemaId &&
       r.filmeId === filmeId &&
       texto(r.sessaoId) &&
+      texto(r.reservaId) &&
       texto(r.filmeTitulo) &&
       (r.classificacao === undefined || typeof r.classificacao === 'string') &&
       (r.posterUrl === null || typeof r.posterUrl === 'string') &&

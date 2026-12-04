@@ -10,7 +10,7 @@ interface Props {
 
 const CAMPOS: (keyof DadosCartao)[] = ['numero', 'nome', 'validade', 'cvv']
 
-/** Formulário de cartão (simulado): máscaras, validação por campo e erros acessíveis. */
+/** Formulário de cartão: máscaras, validação por campo e erros acessíveis. Os dados ficam só no estado do componente. */
 export function FormularioCartao({ onPagar, desabilitado, processando }: Props) {
   const id = useId()
   const [dados, setDados] = useState<DadosCartao>({ numero: '', nome: '', validade: '', cvv: '' })
@@ -60,7 +60,8 @@ export function FormularioCartao({ onPagar, desabilitado, processando }: Props) 
     <form ref={form} className="formulario-cartao" onSubmit={enviar} noValidate aria-labelledby={`${id}-titulo`}>
       <h2 id={`${id}-titulo`}>Pagamento com cartão</h2>
       <p className="aviso-simulacao">
-        Simulação acadêmica: nenhuma cobrança é feita. Não informe dados reais de cartão. Para testar uma recusa, use um número terminado em 0000.
+        Simulação acadêmica: a cobrança é feita por um adquirente simulado e os dados do cartão não saem do navegador (só a forma de pagamento é
+        enviada). Não informe dados reais de cartão. O adquirente recusa totais terminados em ,13 ou ,66.
       </p>
       {campo('numero', 'Número do cartão', { inputMode: 'numeric', autoComplete: 'cc-number', placeholder: '0000 0000 0000 0000' }, formatarNumero)}
       {campo('nome', 'Nome impresso no cartão', { autoComplete: 'cc-name' })}

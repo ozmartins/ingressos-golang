@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { AVISO_SIMULACAO, codigoPedido, montarIngressos, nomeArquivoIngresso } from './ingressoPdf'
+import { AVISO_PORTARIA, codigoPedido, montarIngressos, nomeArquivoIngresso } from './ingressoPdf'
 import type { ReservaPagamento } from './reservaPagamento'
 
 const base: ReservaPagamento = {
@@ -7,6 +7,7 @@ const base: ReservaPagamento = {
   cinemaId: 'c1',
   filmeId: 'f1',
   sessaoId: 's1',
+  reservaId: 'r1',
   filmeTitulo: 'Duna: Parte Dois',
   classificacao: '12',
   posterUrl: null,
@@ -58,7 +59,7 @@ describe('nomeArquivoIngresso', () => {
 
 describe('montarIngressos', () => {
   it('gera um ingresso por assento, em ordem de fileira e número, com os dados da sessão', () => {
-    const r = montarIngressos(base)
+    const r = montarIngressos(base, 'CIN1.abc.def')
     expect(r.ingressos.map((i) => i.assento)).toEqual(['A2', 'A10', 'B4'])
     expect(r.ingressos[0]).toMatchObject({ filme: 'Duna: Parte Dois', classificacao: '12', cinema: 'Cine Centro', sala: 'Sala 3', horario: '16:00' })
     expect(r.ingressos[0].dia).toMatch(/15\/11/)
@@ -67,33 +68,35 @@ describe('montarIngressos', () => {
   })
 
   it('resumo: valores em reais, uma vez', () => {
-    const { resumo } = montarIngressos(base)
+    const { resumo } = montarIngressos(base, 'CIN1.abc.def')
     expect(resumo.quantidade).toBe(3)
     expect(resumo.ingressos.replace(/\s/g, ' ')).toBe('R$ 90,00')
     expect(resumo.taxa.replace(/\s/g, ' ')).toBe('R$ 2,50')
     expect(resumo.total.replace(/\s/g, ' ')).toBe('R$ 92,50')
   })
 
-  it('traz o aviso de simulação', () => {
-    expect(montarIngressos(base).aviso).toBe(AVISO_SIMULACAO)
-    expect(AVISO_SIMULACAO).toMatch(/simulado/)
+  it('traz o código emitido e o aviso da portaria', () => {
+    const r = montarIngressos(base, 'CIN1.abc.def')
+    expect(r.codigoIngresso).toBe('CIN1.abc.def')
+    expect(r.aviso).toBe(AVISO_PORTARIA)
+    expect(AVISO_PORTARIA).toMatch(/portaria/)
   })
 
   it('omite a classificação quando a reserva não a tem', () => {
     const { classificacao: _omitida, ...semClassificacao } = base
-    const r = montarIngressos(semClassificacao)
+    const r = montarIngressos(semClassificacao, 'CIN1.abc.def')
     expect(r.ingressos[0]).not.toHaveProperty('classificacao')
   })
 
   it.each([1, 3, 10])('%i assento(s): um ingresso para cada', (n) => {
     const rotulos = Array.from({ length: n }, (_, i) => `A${i + 1}`)
-    expect(montarIngressos({ ...base, rotulos }).ingressos).toHaveLength(n)
+    expect(montarIngressos({ ...base, rotulos }, 'CIN1.abc.def').ingressos).toHaveLength(n)
   })
 
   it('não carrega nenhum campo de cartão', () => {
     const chaves = (v: unknown): string[] =>
       Array.isArray(v) ? v.flatMap(chaves) : v && typeof v === 'object' ? Object.entries(v).flatMap(([k, x]) => [k, ...chaves(x)]) : []
-    const todas = chaves(montarIngressos(base)).join(' ').toLowerCase()
+    const todas = chaves(montarIngressos(base, 'CIN1.abc.def')).join(' ').toLowerCase()
     for (const proibido of ['cartao', 'numero', 'cvv', 'codigoseguranca', 'nomeimpresso']) expect(todas).not.toContain(proibido)
   })
 })

@@ -772,7 +772,17 @@ button {
   border-color: var(--ok);
 }
 
-/* Pagamento com cartão (simulado) */
+.codigo-ingresso {
+  display: block;
+  padding: 8px 12px;
+  border: 1px dashed var(--borda);
+  border-radius: var(--raio);
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+/* Pagamento com cartão */
 .formulario-cartao {
   display: grid;
   gap: var(--espaco);

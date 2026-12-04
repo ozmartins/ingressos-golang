@@ -145,27 +145,26 @@ Há três estilos de comunicação, escolhidos por finalidade:
 
 Ambos são SPAs React + Vite, falam só com a API por REST e usam o Keycloak
 (Authorization Code + PKCE, client `cinema-app`). Como as APIs não enviam CORS,
-o servidor do Vite faz proxy (`/catalogo` → `:8082`, `/estoque` → `:8085`,
+o servidor do Vite (e o nginx da imagem) faz proxy (`/catalogo` → `:8082`,
+`/estoque` → `:8085`, `/pagamento` → `:8083`, `/notificacao` → `:8084` no front;
 `/identidade` → `:8081` no admin).
 
 - **[`front/`](front/README.md) — vitrine do público.** Lista filmes e cinemas,
   mostra a programação e os cinemas de cada filme (`catalogo`, sem login), exige
-  login para ver o mapa de assentos e reservar (`estoque`) e termina numa página
-  de pagamento com cartão e no PDF do ingresso gerado no navegador (`jspdf`).
+  login para ver o mapa de assentos e reservar (`estoque`), escolhe a forma de
+  pagamento e acompanha a cobrança (`pagamento`), busca o ingresso emitido
+  (`notificacao`) e oferece o PDF com o código da portaria, gerado no navegador
+  (`jspdf`). Os dados do cartão são validados no navegador e nunca enviados: o
+  `pagamento` só recebe a forma, e o adquirente simulado decide pelos centavos
+  do total.
 - **[`admin/`](admin/README.md) — painel administrativo.** Barra lateral, tabelas,
   formulários e confirmação de remoção para o CRUD de filmes, cinemas, salas e
   sessões do `catalogo` (token Keycloak) e a tela de estado do serviço. É o caminho
   para cadastrar sessões, o que por sua vez dispara `sessao.criada` e provisiona as
   poltronas no `estoque`.
 
-> **Limite atual do front:** ele **não chama** `pagamento` nem `notificacao`
-> (não há proxy nem cliente para eles). A tela de pagamento é uma simulação local
-> (temporizador; número de cartão terminado em `0000` é recusado) e o PDF é montado
-> no cliente. Na prática, a reserva criada pelo front gera `reserva.criada` e o
-> `pagamento` abre a transação, mas ela fica em `AGUARDANDO_FORMA` até o prazo e
-> a reserva expira no `estoque`; nenhum ingresso é emitido por esse caminho. As
-> etapas 5 e 6 acima funcionam hoje por chamada direta às APIs (Swagger/curl) ou
-> pelos scripts `publicar` de cada serviço.
+> **Validação na portaria:** não há interface para a portaria; `POST
+> /ingressos/validar` é chamado com o token do client `portaria-svc` (Swagger/curl).
 
 ## Persistência: um banco, um schema por serviço
 

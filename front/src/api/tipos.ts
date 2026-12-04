@@ -97,3 +97,31 @@ export interface Problem {
   detail?: string
   metadata?: Record<string, string>
 }
+
+export type FormaPagamento = 'PIX' | 'CARTAO_CREDITO'
+
+export type StatusPagamento = 'AGUARDANDO_FORMA' | 'PROCESSANDO' | 'PAGO' | 'RECUSADO' | 'CANCELADO' | 'PENDENTE_VERIFICACAO'
+
+/** Transação de pagamento de uma reserva, como o serviço de pagamento a devolve. */
+export interface Pagamento {
+  transacao_id: string
+  reserva_id: string
+  status: StatusPagamento
+  valor_total: number
+  forma_pagamento?: FormaPagamento
+  /** ISO 8601: prazo da reserva. */
+  expira_em: string
+  criado_em: string
+}
+
+export type StatusIngresso = 'VALIDO' | 'UTILIZADO' | 'CANCELADO'
+
+/** Ingresso digital emitido pela notificação após o pagamento aprovado (um por reserva). */
+export interface Ingresso {
+  ingresso_id: string
+  reserva_id: string
+  /** Código assinado apresentado na portaria. */
+  codigo_qr: string
+  status: StatusIngresso
+  criado_em: string
+}

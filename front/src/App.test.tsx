@@ -141,6 +141,7 @@ describe('App', () => {
         cinemaId: 'c1',
         filmeId: 'f1',
         sessaoId: 's1',
+        reservaId: 'r1',
         filmeTitulo: 'Rocky',
         posterUrl: null,
         cinemaNome: 'Cine Centro',

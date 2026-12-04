@@ -9,6 +9,7 @@ const base: ReservaPagamento = {
   cinemaId: 'c1',
   filmeId: 'f1',
   sessaoId: 's1',
+  reservaId: 'r1',
   filmeTitulo: 'Ação e Emoção: Coração Valente',
   classificacao: '12',
   posterUrl: null,
@@ -22,8 +23,10 @@ const base: ReservaPagamento = {
   expiraEm: '2026-11-15T21:10:00.000Z',
 }
 
+const CODIGO = 'CIN1.dxqSEJmBQqG4ghApOEcSkA.9pQ1kZ2mTr8xVbN4hLcE6yWq0dFjIuOa7sPgRtYnMzE'
+
 const com = (n: number, extra: Partial<ReservaPagamento> = {}): IngressoPdf =>
-  montarIngressos({ ...base, rotulos: Array.from({ length: n }, (_, i) => `A${i + 1}`), ...extra })
+  montarIngressos({ ...base, rotulos: Array.from({ length: n }, (_, i) => `A${i + 1}`), ...extra }, CODIGO)
 
 /** Bytes do PDF lidos como latin1 (texto dos objetos é legível; PDF sem compressão). */
 const texto = (doc: jsPDF) => new TextDecoder('latin1').decode(doc.output('arraybuffer'))
@@ -40,11 +43,12 @@ describe('gerarDocumento', () => {
     expect(texto(doc).startsWith('%PDF-')).toBe(true)
   })
 
-  it('repete o aviso de simulação, o código e o nome do cinema nas páginas', async () => {
+  it('repete o aviso, os códigos e o nome do cinema nas páginas', async () => {
     const ingresso = com(2)
     const bruto = texto(await gerarDocumento(ingresso))
     const ocorrencias = (trecho: string) => bruto.split(trecho).length - 1
-    expect(ocorrencias('Pagamento simulado')).toBe(3)
+    expect(ocorrencias('Apresente o c')).toBe(3)
+    expect(ocorrencias('CIN1.dxqSEJmBQqG4ghApOEcSkA')).toBe(3)
     expect(ocorrencias(ingresso.codigoPedido)).toBeGreaterThanOrEqual(3)
     expect(ocorrencias('Cine Centro')).toBe(2)
   })
@@ -73,7 +77,7 @@ describe('gerarDocumento', () => {
 
   it('sem classificação, gera igualmente', async () => {
     const { classificacao: _c, ...semClassificacao } = base
-    const doc = await gerarDocumento(montarIngressos(semClassificacao))
+    const doc = await gerarDocumento(montarIngressos(semClassificacao, CODIGO))
     expect(doc.getNumberOfPages()).toBe(2)
   })
 })

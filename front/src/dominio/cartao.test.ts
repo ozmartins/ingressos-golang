@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cartaoRecusado, formatarCvv, formatarNumero, formatarValidade, validarCartao, type DadosCartao } from './cartao'
+import { formatarCvv, formatarNumero, formatarValidade, validarCartao, type DadosCartao } from './cartao'
 
 const agora = new Date(2026, 10, 15) // 15/11/2026
 const ok: DadosCartao = { numero: '4111 1111 1111 1111', nome: 'José da Silva', validade: '12/30', cvv: '123' }
@@ -46,12 +46,5 @@ describe('validarCartao', () => {
   })
   it('aceita nome com acentos', () => {
     expect(validarCartao({ ...ok, nome: 'Conceição Ávila' }, agora).nome).toBeUndefined()
-  })
-})
-
-describe('cartaoRecusado', () => {
-  it('recusa números terminados em 0000', () => {
-    expect(cartaoRecusado('4111 1110 0003 0000')).toBe(true)
-    expect(cartaoRecusado('4111 1111 1111 1111')).toBe(false)
   })
 })

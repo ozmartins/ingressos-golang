@@ -353,6 +353,11 @@ services:
         condition: service_healthy
       estoque:
         condition: service_healthy
+      # O nginx resolve os upstreams ao subir: pagamento e notificação precisam existir.
+      pagamento:
+        condition: service_healthy
+      notificacao:
+        condition: service_healthy
       # Jaeger sem healthcheck de propósito: é opcional (só recebe spans) e a
       # imagem não traz ferramenta para sondá-lo.
       jaeger:

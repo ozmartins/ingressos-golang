@@ -3,6 +3,8 @@ import type { Metodo } from './tabela'
 export interface Base {
   catalogo: string
   identidade: string
+  /** Serviço de notificação (ingressos), usado pela portaria. */
+  notificacao: string
 }
 
 export interface Requisicao {
@@ -36,6 +38,7 @@ export interface RespostaBruta {
   status: number
   texto: string
   location?: string
+  retryAfter?: string
 }
 
 export async function chamar(
@@ -53,6 +56,7 @@ export async function chamar(
       status: resposta.status,
       texto,
       location: resposta.headers.get('Location') ?? undefined,
+      retryAfter: resposta.headers.get('Retry-After') ?? undefined,
     }
   } catch {
     throw new FalhaRequisicao(controlador.signal.aborted ? 'timeout' : 'rede')

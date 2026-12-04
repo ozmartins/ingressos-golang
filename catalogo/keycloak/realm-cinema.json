@@ -139,6 +139,25 @@
       "realmRoles": [
         "portaria-validar"
       ]
+    },
+    {
+      "username": "portaria",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "portaria@example.com",
+      "firstName": "Portaria",
+      "lastName": "Cinema",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${PORTARIA_USER_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "default-roles-cinema",
+        "portaria-validar"
+      ]
     }
   ],
   "roles": {

@@ -33,7 +33,7 @@ export interface PropsSessao {
   tokenInicial?: string | null
 }
 
-const BASE_PADRAO: Base = { catalogo: '/catalogo', identidade: '/identidade' }
+const BASE_PADRAO: Base = { catalogo: '/catalogo', identidade: '/identidade', notificacao: '/notificacao' }
 
 function configPadrao(): ConfigOidc {
   return {

@@ -21,7 +21,7 @@ describe('EstadoServico', () => {
     montar(fn)
     expect(await screen.findByText('● Saudável')).toBeInTheDocument()
     expect(screen.getByText('postgres')).toBeInTheDocument()
-    expect(screen.getByText(/Consultado em/)).toBeInTheDocument()
+    expect(await screen.findByText(/Consultado em/)).toBeInTheDocument()
     expect(chamadas[0].url).toBe('/catalogo/health')
   })
 

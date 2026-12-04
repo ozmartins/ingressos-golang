@@ -9,6 +9,7 @@ import { EstadoServico } from './telas/EstadoServico'
 import { FormularioRecurso } from './telas/FormularioRecurso'
 import { ListaRecurso } from './telas/ListaRecurso'
 import { NaoEncontrada } from './telas/NaoEncontrada'
+import { Portaria } from './telas/Portaria'
 import { RotaRecurso } from './telas/RotaRecurso'
 
 export function Rotas() {
@@ -17,6 +18,14 @@ export function Rotas() {
       <Route element={<Layout />}>
         <Route path="/" element={<RetornoLogin />} />
         <Route path="/estado" element={<EstadoServico />} />
+        <Route
+          path="/portaria"
+          element={
+            <ExigeSessao>
+              <Portaria />
+            </ExigeSessao>
+          }
+        />
         <Route path="/:recurso" element={<RotaRecurso />}>
           <Route index element={<ListaRecurso />} />
           <Route

@@ -59,6 +59,7 @@ services:
       ESTOQUE_SVC_SECRET: ${ESTOQUE_SVC_SECRET:?defina ESTOQUE_SVC_SECRET no .env}
       PORTARIA_SVC_SECRET: ${PORTARIA_SVC_SECRET:?defina PORTARIA_SVC_SECRET no .env}
       UFSC_USER_PASSWORD: ${UFSC_USER_PASSWORD:?defina UFSC_USER_PASSWORD no .env}
+      PORTARIA_USER_PASSWORD: ${PORTARIA_USER_PASSWORD:?defina PORTARIA_USER_PASSWORD no .env}
       KC_HTTP_PORT: "8081"      
       KC_HOSTNAME: http://keycloak:8081
       KC_HOSTNAME_ADMIN: http://localhost:8081
@@ -376,6 +377,8 @@ services:
       start_period: 10s
     depends_on:
       catalogo:
+        condition: service_healthy
+      notificacao:
         condition: service_healthy
       keycloak:
         condition: service_healthy

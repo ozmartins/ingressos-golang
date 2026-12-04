@@ -607,3 +607,61 @@ dialog.dialogo::backdrop {
     display: none;
   }
 }
+
+/* ---- Portaria ---------------------------------------------------------- */
+
+.portaria__form {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 12px;
+  align-items: end;
+}
+
+.portaria__form input {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.veredito {
+  margin-top: 16px;
+  border-left-width: 6px;
+}
+
+.veredito h2 {
+  margin: 0 0 4px;
+}
+
+.veredito p {
+  margin: 0 0 8px;
+}
+
+.veredito--ok {
+  background: var(--cor-sucesso-fundo);
+  border-color: var(--cor-sucesso);
+  color: var(--cor-sucesso);
+}
+
+.veredito--recusa {
+  background: var(--cor-erro-fundo);
+  border-color: var(--cor-perigo);
+  color: var(--cor-perigo);
+}
+
+.veredito--aviso {
+  background: var(--cor-aviso-fundo);
+  border-color: #b98900;
+  color: #7a5b00;
+}
+
+.portaria__historico {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+}
+
+@media (max-width: 640px) {
+  .portaria__form {
+    grid-template-columns: 1fr;
+  }
+}

@@ -14,6 +14,11 @@ export function MenuLateral({ aberto, onNavegar }: { aberto: boolean; onNavegar:
           </li>
         ))}
         <li>
+          <NavLink className="menu__link" to="/portaria" onClick={onNavegar}>
+            Portaria
+          </NavLink>
+        </li>
+        <li>
           <NavLink className="menu__link" to="/estado" onClick={onNavegar}>
             Estado do serviço
           </NavLink>

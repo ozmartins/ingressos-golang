@@ -151,7 +151,18 @@ func (a *ambiente) consumidor(t *testing.T, falharAviso bool) *adaptamqp.Consumi
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { _ = canal.Close() })
+	// O Close espera a resposta do broker e, às vezes, ela não chega (corrida com o
+	// cancelamento do consumo pelo contexto): sem prazo, a suíte trava até o timeout.
+	// A conexão é fechada logo depois na limpeza do ambiente, então desistir aqui é seguro.
+	t.Cleanup(func() {
+		feito := make(chan struct{})
+		go func() { _ = canal.Close(); close(feito) }()
+		select {
+		case <-feito:
+		case <-time.After(5 * time.Second):
+			t.Log("canal AMQP não fechou em 5 s; seguindo com a limpeza")
+		}
+	})
 	return &adaptamqp.Consumidor{
 		Canal: canal, Fila: fila, Prefetch: 10,
 		Caso:                  a.caso(falharAviso),
@@ -189,7 +200,7 @@ func (a *ambiente) contarFila(t *testing.T, nome string) int {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer canal.Close()
+	defer func() { _ = canal.Close() }()
 	q, err := canal.QueueDeclarePassive(nome, true, false, false, false, nil)
 	if err != nil {
 		t.Fatalf("inspecionar fila %s: %v", nome, err)

@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fluxo de uso do Cinema</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Sans+Condensed:wght@600&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Raias por papel (pessoas em cima, serviços embaixo); tempo corre da esquerda para a direita. */
+  --fundo: #f4f6f8;
+  --texto: #18222d;
+  --suave: #5a6775;
+  --linha: #c9d2db;
+  --pessoa: #e3ecf7;
+  --servico: #ffffff;
+  --evento: #0f7c74;
+  --fonte-titulo: "IBM Plex Sans Condensed", "Arial Narrow", sans-serif;
+  --fonte: "IBM Plex Sans", system-ui, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --fundo: #12181f; --texto: #e4eaf0; --suave: #9aa7b4; --linha: #33404d;
+    --pessoa: #1b2a3a; --servico: #18212b; --evento: #3cc3b5; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --fundo: #12181f; --texto: #e4eaf0; --suave: #9aa7b4; --linha: #33404d;
+  --pessoa: #1b2a3a; --servico: #18212b; --evento: #3cc3b5; color-scheme: dark;
+}
+html, body { margin: 0; background: var(--fundo); color: var(--texto); font-family: var(--fonte); }
+main { max-width: 1440px; margin: 0 auto; padding: 24px 20px 40px; display: grid; gap: 20px; }
+h1 { font-family: var(--fonte-titulo); font-size: 1.9rem; margin: 0; text-wrap: balance; }
+p.lead { margin: 4px 0 0; color: var(--suave); max-width: 70ch; line-height: 1.5; }
+figure { margin: 0; display: grid; gap: 12px; }
+.rolagem { overflow-x: auto; border: 1px solid var(--linha); border-radius: 10px; background: var(--fundo); }
+svg { display: block; width: 100%; min-width: 1100px; height: auto; color: var(--texto); }
+figcaption { color: var(--suave); line-height: 1.5; max-width: 80ch; }
+.f-pessoa { fill: var(--pessoa); } .f-pessoa.alt { fill: var(--pessoa); opacity: .7; }
+.f-servico { fill: var(--fundo); } .f-servico.alt { fill: var(--servico); }
+.div-grupo { stroke: var(--suave); stroke-width: 1.5; }
+.div-fase { stroke: var(--linha); stroke-dasharray: 2 4; }
+.b-pessoa { fill: var(--servico); stroke: var(--texto); stroke-width: 1.2; }
+.b-servico { fill: var(--pessoa); stroke: var(--suave); stroke-width: 1; }
+.t-box { font: 600 12px var(--fonte); fill: var(--texto); }
+.t-faixa { font: 600 14px var(--fonte-titulo); fill: var(--texto); }
+.t-sub { font: 11px var(--fonte); fill: var(--suave); }
+.t-fase { font: 600 15px var(--fonte-titulo); fill: var(--texto); letter-spacing: .02em; }
+.t-rot { font: 11px var(--fonte); fill: var(--texto); }
+.t-evento { font: 600 11px var(--fonte); fill: var(--evento); }
+.t-nota { font: italic 10.5px var(--fonte); fill: var(--suave); }
+.n { fill: var(--texto); } .t-n { font: 600 11px var(--fonte); fill: var(--fundo); }
+.l-sync { fill: none; stroke: var(--texto); stroke-width: 1.4; }
+.l-evento { fill: none; stroke: var(--evento); stroke-width: 1.8; stroke-dasharray: 6 4; }
+.l-seq, .l-entrega { fill: none; stroke: var(--suave); stroke-width: 1.2; }
+.l-entrega { stroke-dasharray: 2 3; }
+.legenda { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 0; padding: 0; list-style: none; font-size: .92rem; }
+.legenda li { display: flex; align-items: center; gap: 8px; }
+.legenda svg { min-width: 0; width: 44px; }
+section.notas { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+section.notas div { background: var(--servico); border: 1px solid var(--linha); border-radius: 10px; padding: 12px 14px; }
+section.notas h2 { font-family: var(--fonte-titulo); font-size: 1rem; margin: 0 0 6px; }
+section.notas p { margin: 0; color: var(--suave); line-height: 1.45; font-size: .92rem; }
+code { font-size: .9em; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Fluxo de uso do Cinema</h1>
+    <p class="lead">Da sessão cadastrada no painel até a entrada na sala: quem faz cada passo, qual serviço responde e quais eventos do RabbitMQ ligam um serviço ao outro.</p>
+  </header>
+  <figure>
+    <div class="rolagem">
+      <svg viewBox="0 0 1400 662" role="img" aria-label="Diagrama de raias: a equipe cria a sessão no catálogo, que avisa o estoque; o cliente escolhe a sessão, entra, reserva assentos no estoque e paga; o pagamento avisa o estoque e a notificação, que emite o ingresso; o porteiro valida o código na notificação.">
+        <defs>
+          <marker id="a-sync" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse" style="color: var(--texto)"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
+          <marker id="a-evento" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse" style="color: var(--evento)"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
+          <marker id="a-seq" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse" style="color: var(--suave)"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
+        </defs>
+<rect class="f-pessoa" x="0" y="56" width="1400" height="84"/>
+<text class="t-faixa" x="14" y="95">Equipe do cinema</text>
+<text class="t-sub" x="14" y="112">admin · :5174</text>
+<rect class="f-pessoa alt" x="0" y="140" width="1400" height="84"/>
+<text class="t-faixa" x="14" y="179">Cliente</text>
+<text class="t-sub" x="14" y="196">loja · :5173</text>
+<rect class="f-pessoa" x="0" y="224" width="1400" height="84"/>
+<text class="t-faixa" x="14" y="263">Porteiro</text>
+<text class="t-sub" x="14" y="280">admin · /portaria</text>
+<rect class="f-servico alt" x="0" y="308" width="1400" height="84"/>
+<text class="t-faixa" x="14" y="347">catalogo</text>
+<text class="t-sub" x="14" y="364">filmes, salas, sessões</text>
+<rect class="f-servico" x="0" y="392" width="1400" height="84"/>
+<text class="t-faixa" x="14" y="431">estoque</text>
+<text class="t-sub" x="14" y="448">poltronas e reservas</text>
+<rect class="f-servico alt" x="0" y="476" width="1400" height="84"/>
+<text class="t-faixa" x="14" y="515">pagamento</text>
+<text class="t-sub" x="14" y="532">transações</text>
+<rect class="f-servico" x="0" y="560" width="1400" height="84"/>
+<text class="t-faixa" x="14" y="599">notificacao</text>
+<text class="t-sub" x="14" y="616">ingressos</text>
+<line class="div-grupo" x1="0" y1="308" x2="1400" y2="308"/>
+<line class="div-fase" x1="150" y1="10" x2="150" y2="656"/>
+<line class="div-fase" x1="430" y1="10" x2="430" y2="656"/>
+<line class="div-fase" x1="1205" y1="10" x2="1205" y2="656"/>
+<text class="t-fase" x="290" y="36" text-anchor="middle">1 · Preparação</text>
+<text class="t-fase" x="818" y="36" text-anchor="middle">2 · Compra</text>
+<text class="t-fase" x="1302" y="36" text-anchor="middle">3 · Portaria</text>
+<rect class="b-pessoa" x="169" y="72" width="112" height="52" rx="8"/>
+<text class="t-box" x="225" y="94" text-anchor="middle">Cadastra filmes,</text>
+<text class="t-box" x="225" y="110" text-anchor="middle">cinemas e salas</text>
+<circle class="n" cx="169" cy="72" r="10"/><text class="t-n" x="169" y="76" text-anchor="middle">1</text>
+<rect class="b-pessoa" x="309" y="72" width="112" height="52" rx="8"/>
+<text class="t-box" x="365" y="94" text-anchor="middle">Cria sessão</text>
+<text class="t-box" x="365" y="110" text-anchor="middle">futura</text>
+<circle class="n" cx="309" cy="72" r="10"/><text class="t-n" x="309" y="76" text-anchor="middle">2</text>
+<path class="l-seq" d="M281,98 H307" marker-end="url(#a-seq)"/>
+<rect class="b-servico" x="309" y="324" width="112" height="52" rx="8"/>
+<text class="t-box" x="365" y="354" text-anchor="middle">Grava a sessão</text>
+<path class="l-sync" d="M365,124 V322" marker-end="url(#a-sync)"/>
+<text class="t-rot" x="371" y="262" text-anchor="start">POST /sessoes</text>
+<rect class="b-servico" x="309" y="408" width="112" height="52" rx="8"/>
+<text class="t-box" x="365" y="430" text-anchor="middle">Monta mapa</text>
+<text class="t-box" x="365" y="446" text-anchor="middle">de poltronas</text>
+<path class="l-evento" d="M365,376 V406" marker-end="url(#a-evento)"/>
+<text class="t-evento" x="371" y="395" text-anchor="start">sessao.criada</text>
+<rect class="b-pessoa" x="444" y="156" width="112" height="52" rx="8"/>
+<text class="t-box" x="500" y="178" text-anchor="middle">Escolhe filme</text>
+<text class="t-box" x="500" y="194" text-anchor="middle">e sessão</text>
+<circle class="n" cx="444" cy="156" r="10"/><text class="t-n" x="444" y="160" text-anchor="middle">3</text>
+<rect class="b-pessoa" x="574" y="156" width="112" height="52" rx="8"/>
+<text class="t-box" x="630" y="178" text-anchor="middle">Entra pelo</text>
+<text class="t-box" x="630" y="194" text-anchor="middle">Keycloak</text>
+<circle class="n" cx="574" cy="156" r="10"/><text class="t-n" x="574" y="160" text-anchor="middle">4</text>
+<rect class="b-pessoa" x="704" y="156" width="112" height="52" rx="8"/>
+<text class="t-box" x="760" y="178" text-anchor="middle">Escolhe</text>
+<text class="t-box" x="760" y="194" text-anchor="middle">assentos</text>
+<circle class="n" cx="704" cy="156" r="10"/><text class="t-n" x="704" y="160" text-anchor="middle">5</text>
+<rect class="b-pessoa" x="834" y="156" width="112" height="52" rx="8"/>
+<text class="t-box" x="890" y="178" text-anchor="middle">Paga: cartão</text>
+<text class="t-box" x="890" y="194" text-anchor="middle">ou PIX</text>
+<circle class="n" cx="834" cy="156" r="10"/><text class="t-n" x="834" y="160" text-anchor="middle">6</text>
+<rect class="b-pessoa" x="1015" y="156" width="170" height="52" rx="8"/>
+<text class="t-box" x="1100" y="178" text-anchor="middle">Vê o código e o PDF;</text>
+<text class="t-box" x="1100" y="194" text-anchor="middle">“Meus ingressos”</text>
+<circle class="n" cx="1015" cy="156" r="10"/><text class="t-n" x="1015" y="160" text-anchor="middle">7</text>
+<path class="l-seq" d="M556,182 H572" marker-end="url(#a-seq)"/>
+<path class="l-seq" d="M686,182 H702" marker-end="url(#a-seq)"/>
+<path class="l-seq" d="M816,182 H832" marker-end="url(#a-seq)"/>
+<path class="l-seq" d="M946,182 H1013" marker-end="url(#a-seq)"/>
+<rect class="b-servico" x="444" y="324" width="112" height="52" rx="8"/>
+<text class="t-box" x="500" y="346" text-anchor="middle">Lista filmes</text>
+<text class="t-box" x="500" y="362" text-anchor="middle">e sessões</text>
+<path class="l-sync" d="M500,208 V322" marker-end="url(#a-sync)"/>
+<text class="t-rot" x="506" y="262" text-anchor="start">GET (sem login)</text>
+<rect class="b-servico" x="574" y="324" width="112" height="52" rx="8"/>
+<text class="t-box" x="630" y="346" text-anchor="middle">Confere preço</text>
+<text class="t-box" x="630" y="362" text-anchor="middle">e situação</text>
+<rect class="b-servico" x="704" y="408" width="112" height="52" rx="8"/>
+<text class="t-box" x="760" y="430" text-anchor="middle">Trava poltronas</text>
+<text class="t-box" x="760" y="446" text-anchor="middle">por 10 min</text>
+<path class="l-sync" d="M760,208 V406" marker-end="url(#a-sync)"/>
+<text class="t-rot" x="766" y="262" text-anchor="start">POST /bloqueios</text>
+<path class="l-sync" d="M716,408 L676,378" marker-end="url(#a-sync)"/>
+<text class="t-rot" x="724" y="400" text-anchor="start">gRPC</text>
+<text class="t-nota" x="760" y="472" text-anchor="middle">sem pagamento: expira</text>
+<rect class="b-servico" x="834" y="492" width="112" height="52" rx="8"/>
+<text class="t-box" x="890" y="514" text-anchor="middle">Abre transação</text>
+<text class="t-box" x="890" y="530" text-anchor="middle">e cobra</text>
+<path class="l-evento" d="M816,452 L836,500" marker-end="url(#a-evento)"/>
+<text class="t-evento" x="822" y="500" text-anchor="end">reserva.criada</text>
+<path class="l-sync" d="M890,208 V490" marker-end="url(#a-sync)"/>
+<text class="t-rot" x="896" y="262" text-anchor="start">POST forma de pagamento</text>
+<text class="t-nota" x="890" y="556" text-anchor="middle">recusado: tenta de novo</text>
+<rect class="b-servico" x="934" y="408" width="112" height="52" rx="8"/>
+<text class="t-box" x="990" y="430" text-anchor="middle">Marca assentos</text>
+<text class="t-box" x="990" y="446" text-anchor="middle">como vendidos</text>
+<rect class="b-servico" x="1044" y="576" width="112" height="52" rx="8"/>
+<text class="t-box" x="1100" y="598" text-anchor="middle">Emite ingresso</text>
+<text class="t-box" x="1100" y="614" text-anchor="middle">assinado (CIN1…)</text>
+<path class="l-evento" d="M946,502 L962,462" marker-end="url(#a-evento)"/>
+<path class="l-evento" d="M946,534 L1042,598" marker-end="url(#a-evento)"/>
+<text class="t-evento" x="850" y="598" text-anchor="start">pagamento.sucesso</text>
+<path class="l-sync" d="M1100,208 V574" marker-end="url(#a-sync)"/>
+<text class="t-rot" x="1106" y="256" text-anchor="start">GET</text>
+<text class="t-rot" x="1106" y="270" text-anchor="start">meus-ingressos</text>
+<rect class="b-pessoa" x="1227" y="240" width="150" height="52" rx="8"/>
+<text class="t-box" x="1302" y="262" text-anchor="middle">Entra como portaria</text>
+<text class="t-box" x="1302" y="278" text-anchor="middle">e valida o código</text>
+<circle class="n" cx="1227" cy="240" r="10"/><text class="t-n" x="1227" y="244" text-anchor="middle">8</text>
+<path class="l-entrega" d="M1185,196 L1225,252" marker-end="url(#a-seq)"/>
+<text class="t-nota" x="1188" y="224" text-anchor="end">apresenta</text>
+<text class="t-nota" x="1188" y="236" text-anchor="end">o código</text>
+<rect class="b-servico" x="1246" y="576" width="112" height="52" rx="8"/>
+<text class="t-box" x="1302" y="598" text-anchor="middle">Marca como</text>
+<text class="t-box" x="1302" y="614" text-anchor="middle">UTILIZADO</text>
+<path class="l-sync" d="M1302,292 V574" marker-end="url(#a-sync)"/>
+<text class="t-rot" x="1308" y="440" text-anchor="start">POST /validar</text>
+<text class="t-nota" x="1302" y="640" text-anchor="middle">autorizado · já usado · inválido</text>
+      </svg>
+    </div>
+    <figcaption>Cada raia é um papel; o tempo corre da esquerda para a direita. As setas verticais são chamadas das telas aos serviços; as tracejadas verdes são eventos assíncronos. Os números seguem a ordem em que as pessoas agem.</figcaption>
+    <ul class="legenda" aria-label="Legenda">
+      <li><svg viewBox="0 0 44 10" aria-hidden="true"><line x1="2" y1="5" x2="40" y2="5" class="l-sync" marker-end="url(#a-sync)"/></svg>Chamada síncrona (REST com JWT; gRPC com mTLS)</li>
+      <li><svg viewBox="0 0 44 10" aria-hidden="true"><line x1="2" y1="5" x2="40" y2="5" class="l-evento" marker-end="url(#a-evento)"/></svg>Evento no RabbitMQ (<code>cinema.eventos</code>)</li>
+      <li><svg viewBox="0 0 44 10" aria-hidden="true"><line x1="2" y1="5" x2="40" y2="5" class="l-seq" marker-end="url(#a-seq)"/></svg>Próximo passo da mesma pessoa</li>
+    </ul>
+  </figure>
+  <section class="notas" aria-label="Detalhes">
+    <div><h2>Desvios da compra</h2><p>Recusa do adquirente simulado (centavos <code>,13</code> ou <code>,66</code>): a pessoa tenta de novo dentro do prazo. Sem pagamento em 10 min, o estoque expira a reserva e libera as poltronas. Sessão já iniciada ou cancelada: a reserva é recusada com o motivo.</p></div>
+    <div><h2>Meus ingressos</h2><p>Lista os ingressos com filme, cinema, sala, horário e assentos, com filtro por situação. Nos válidos, mostra o código da portaria e baixa o PDF com o valor pago.</p></div>
+    <div><h2>Portaria</h2><p>Só o papel <code>portaria-validar</code> dá baixa. Resultado: entrada autorizada (o ingresso vira utilizado), já utilizado ou inválido. Outros usuários recebem “sem permissão”.</p></div>
+    <div><h2>Garantias</h2><p>O PostgreSQL impede venda dupla da mesma poltrona. Eventos saem por outbox, na mesma transação da mudança, e os consumidores ignoram mensagens repetidas.</p></div>
+  </section>
+</main>
+</body>
+</html>

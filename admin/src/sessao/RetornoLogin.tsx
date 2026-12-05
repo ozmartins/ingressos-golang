@@ -27,7 +27,7 @@ function ConcluirLogin({ search }: { search: string }) {
     iniciado.current = true
     void concluirLogin(ctx.fetchFn, base, config, search).then((r) => {
       if (r.ok && r.sessao?.token) {
-        definirToken(r.sessao.token)
+        definirToken(r.sessao.token, r.sessao.idToken ?? null)
         avisar('sucesso', r.mensagem)
       } else {
         avisar('erro', r.mensagem)

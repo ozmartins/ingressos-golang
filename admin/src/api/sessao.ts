@@ -1,5 +1,7 @@
 export interface Sessao {
   token: string | null
+  /** id_token do login, usado como `id_token_hint` ao sair do Keycloak. */
+  idToken?: string | null
 }
 
 export const SEM_SESSAO: Sessao = { token: null }

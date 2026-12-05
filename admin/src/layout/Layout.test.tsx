@@ -51,6 +51,8 @@ describe('Layout', () => {
     expect(screen.queryByRole('button', { name: 'Entrar' })).not.toBeInTheDocument()
     await u.click(screen.getByRole('button', { name: 'Sair' }))
     expect(screen.getByRole('button', { name: 'Entrar' })).toBeInTheDocument()
+    expect(redirecionar).toHaveBeenCalledTimes(2)
+    expect(String(redirecionar.mock.calls[1][0])).toContain('/protocol/openid-connect/logout')
   })
 
   it('o botão de menu alterna aria-expanded e navegar fecha o menu', async () => {

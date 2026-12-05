@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
 import type { Contexto } from '../api/catalogo'
 import type { Base } from '../api/cliente'
-import { iniciarLogin, type ConfigOidc } from '../api/oidc'
+import { iniciarLogin, urlLogout, type ConfigOidc } from '../api/oidc'
 import { nomeDoUsuario } from '../api/sessao'
 
 export interface ValorSessao {
@@ -13,11 +13,12 @@ export interface ValorSessao {
   base: Base
   /** Vai para a página de login do Keycloak; `rotaDeRetorno` é onde voltar depois. */
   entrar: (rotaDeRetorno?: string) => Promise<void>
+  /** Descarta o token e encerra a sessão no Keycloak (volta ao painel deslogada). */
   sair: () => void
-  /** Descarta o token (ex.: API respondeu 401). */
+  /** Descarta o token (ex.: API respondeu 401), sem sair do Keycloak. */
   expirar: () => void
-  /** Usado ao concluir o login. */
-  definirToken: (token: string) => void
+  /** Usado ao concluir o login; `idToken` permite sair do Keycloak sem confirmação. */
+  definirToken: (token: string, idToken?: string | null) => void
 }
 
 const Ctx = createContext<ValorSessao | null>(null)
@@ -52,6 +53,7 @@ export function ProvedorSessao({
   tokenInicial = null,
 }: PropsSessao) {
   const [token, setToken] = useState<string | null>(tokenInicial)
+  const [idToken, setIdToken] = useState<string | null>(null)
   const configEfetiva = useMemo(() => config ?? configPadrao(), [config])
 
   const entrar = useCallback(
@@ -60,8 +62,19 @@ export function ProvedorSessao({
     },
     [configEfetiva, redirecionar],
   )
-  const sair = useCallback(() => setToken(null), [])
-  const definirToken = useCallback((t: string) => setToken(t), [])
+  const expirar = useCallback(() => {
+    setToken(null)
+    setIdToken(null)
+  }, [])
+  const sair = useCallback(() => {
+    const url = urlLogout(configEfetiva, idToken)
+    expirar()
+    redirecionar(url)
+  }, [configEfetiva, idToken, expirar, redirecionar])
+  const definirToken = useCallback((t: string, id: string | null = null) => {
+    setToken(t)
+    setIdToken(id)
+  }, [])
 
   const valor = useMemo<ValorSessao>(
     () => ({
@@ -72,10 +85,10 @@ export function ProvedorSessao({
       base,
       entrar,
       sair,
-      expirar: sair,
+      expirar,
       definirToken,
     }),
-    [token, fetchFn, base, configEfetiva, entrar, sair, definirToken],
+    [token, fetchFn, base, configEfetiva, entrar, sair, expirar, definirToken],
   )
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>
 }

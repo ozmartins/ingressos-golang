@@ -127,24 +127,42 @@ export async function concluirLogin(
         body: corpo.toString(),
       },
     )
-    const token = resposta.status >= 200 && resposta.status < 300 ? extrairToken(resposta.texto) : null
-    if (token === null) {
+    const tokens = resposta.status >= 200 && resposta.status < 300 ? extrairTokens(resposta.texto) : null
+    if (tokens === null) {
       return recusa(`Falha ao obter o token (${resposta.status}). Clique em Entrar para tentar de novo.`)
     }
-    return { ok: true, mensagem: 'Autenticado. Operações de escrita liberadas.', sessao: { token } }
+    return {
+      ok: true,
+      mensagem: 'Autenticado. Operações de escrita liberadas.',
+      sessao: { token: tokens.token, idToken: tokens.idToken },
+    }
   } catch (e) {
     if (e instanceof FalhaRequisicao) return recusa(mensagemDoErro(erroDeFalha(e)))
     throw e
   }
 }
 
-function extrairToken(texto: string): string | null {
+function extrairTokens(texto: string): { token: string; idToken: string | null } | null {
   try {
-    const dados = JSON.parse(texto) as { access_token?: unknown }
-    return typeof dados.access_token === 'string' && dados.access_token !== ''
-      ? dados.access_token
-      : null
+    const dados = JSON.parse(texto) as { access_token?: unknown; id_token?: unknown }
+    if (typeof dados.access_token !== 'string' || dados.access_token === '') return null
+    const idToken = typeof dados.id_token === 'string' && dados.id_token !== '' ? dados.id_token : null
+    return { token: dados.access_token, idToken }
   } catch {
     return null
   }
+}
+
+/**
+ * URL que encerra a sessão no Keycloak (SSO) e volta ao painel. Sem isso, "Sair" só
+ * descartaria o token local e o próximo "Entrar" voltaria calado como a mesma pessoa.
+ * Com `id_token_hint` o Keycloak sai sem pedir confirmação.
+ */
+export function urlLogout(config: ConfigOidc, idToken: string | null): string {
+  const consulta = new URLSearchParams({
+    client_id: CLIENT_ID,
+    post_logout_redirect_uri: config.redirectUri,
+  })
+  if (idToken !== null) consulta.set('id_token_hint', idToken)
+  return `${config.urlKeycloak}/realms/cinema/protocol/openid-connect/logout?${consulta.toString()}`
 }

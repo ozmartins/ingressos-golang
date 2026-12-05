@@ -6,6 +6,7 @@ import {
   iniciarLogin,
   lerRotaDeRetorno,
   temRetorno,
+  urlLogout,
   type Armazem,
   type ConfigOidc,
 } from './oidc'
@@ -67,7 +68,7 @@ describe('concluirLogin', () => {
     const { c, estado, verificador } = await preparado()
     const { fn, chamadas } = fakeFetch(() => respostaJson(200, { access_token: 'tok' }))
     const r = await concluirLogin(fn, BASE_TESTE, c, `?code=abc&state=${estado}`)
-    expect(r.sessao).toEqual({ token: 'tok' })
+    expect(r.sessao).toEqual({ token: 'tok', idToken: null })
     expect(chamadas[0].url).toBe('/identidade/realms/cinema/protocol/openid-connect/token')
     const corpo = new URLSearchParams(String(chamadas[0].init.body))
     expect(corpo.get('grant_type')).toBe('authorization_code')
@@ -116,6 +117,31 @@ describe('concluirLogin', () => {
     const r = await concluirLogin(fetchQueFalha(), BASE_TESTE, c, `?code=abc&state=${estado}`)
     expect(r.sessao).toBeUndefined()
     expect(r.ok).toBe(false)
+  })
+})
+
+describe('login: id_token', () => {
+  it('guarda o id_token devolvido pelo Keycloak', async () => {
+    const c = config()
+    await iniciarLogin(c)
+    const estado = c.armazem.dados.get('oidc:estado')!
+    const { fn } = fakeFetch(() => respostaJson(200, { access_token: 'tok', id_token: 'idt' }))
+    const r = await concluirLogin(fn, BASE_TESTE, c, `?code=abc&state=${estado}`)
+    expect(r.sessao).toEqual({ token: 'tok', idToken: 'idt' })
+  })
+})
+
+describe('urlLogout', () => {
+  it('aponta para o logout do realm, volta ao painel e manda o id_token_hint', () => {
+    const url = new URL(urlLogout(config(), 'idt'))
+    expect(`${url.origin}${url.pathname}`).toBe('http://keycloak:8081/realms/cinema/protocol/openid-connect/logout')
+    expect(url.searchParams.get('client_id')).toBe('cinema-app')
+    expect(url.searchParams.get('post_logout_redirect_uri')).toBe('http://localhost:5173/')
+    expect(url.searchParams.get('id_token_hint')).toBe('idt')
+  })
+
+  it('sem id_token, omite o hint (o Keycloak pede confirmação)', () => {
+    expect(new URL(urlLogout(config(), null)).searchParams.has('id_token_hint')).toBe(false)
   })
 })
 

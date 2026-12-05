@@ -11,7 +11,7 @@ function Sonda() {
     <div>
       <span data-testid="estado">{s.autenticada ? `logada:${s.usuario}` : 'anonima'}</span>
       <button onClick={() => void s.entrar('/salas')}>entrar</button>
-      <button onClick={() => s.definirToken('tok')}>definir</button>
+      <button onClick={() => s.definirToken('tok', 'idt')}>definir</button>
       <button onClick={s.sair}>sair</button>
       <button onClick={s.expirar}>expirar</button>
     </div>
@@ -30,10 +30,11 @@ const config: ConfigOidc = {
 }
 
 describe('ProvedorSessao', () => {
-  it('começa anônima, autentica ao definir o token e sai', async () => {
+  it('começa anônima, autentica ao definir o token e sai também do Keycloak', async () => {
     const u = userEvent.setup()
+    const redirecionar = vi.fn()
     render(
-      <ProvedorSessao config={config}>
+      <ProvedorSessao config={config} redirecionar={redirecionar}>
         <Sonda />
       </ProvedorSessao>,
     )
@@ -42,18 +43,25 @@ describe('ProvedorSessao', () => {
     expect(screen.getByTestId('estado')).toHaveTextContent('logada:Autenticado')
     await u.click(screen.getByText('sair'))
     expect(screen.getByTestId('estado')).toHaveTextContent('anonima')
+    expect(redirecionar).toHaveBeenCalledOnce()
+    const url = new URL(String(redirecionar.mock.calls[0][0]))
+    expect(url.pathname).toBe('/realms/cinema/protocol/openid-connect/logout')
+    expect(url.searchParams.get('id_token_hint')).toBe('idt')
+    expect(url.searchParams.get('post_logout_redirect_uri')).toBe('http://localhost/')
   })
 
-  it('expirar descarta o token', async () => {
+  it('expirar descarta o token sem sair do Keycloak', async () => {
     const u = userEvent.setup()
+    const redirecionar = vi.fn()
     render(
-      <ProvedorSessao config={config}>
+      <ProvedorSessao config={config} redirecionar={redirecionar}>
         <Sonda />
       </ProvedorSessao>,
     )
     await u.click(screen.getByText('definir'))
     await u.click(screen.getByText('expirar'))
     expect(screen.getByTestId('estado')).toHaveTextContent('anonima')
+    expect(redirecionar).not.toHaveBeenCalled()
   })
 
   it('entrar redireciona ao Keycloak e guarda a rota de retorno', async () => {

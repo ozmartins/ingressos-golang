@@ -5,7 +5,11 @@ import { afterEach } from 'vitest'
 if (typeof document !== 'undefined') {
   const { cleanup } = await import('@testing-library/react')
   await import('@testing-library/jest-dom/vitest')
-  afterEach(() => cleanup())
+  afterEach(() => {
+    cleanup()
+    // O painel guarda a sessão no sessionStorage; um teste não deve herdar a do outro.
+    window.sessionStorage.clear()
+  })
 
   // O jsdom não implementa showModal/close de <dialog>.
   const proto = HTMLDialogElement.prototype

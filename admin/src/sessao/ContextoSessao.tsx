@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
 import type { Contexto } from '../api/catalogo'
 import type { Base } from '../api/cliente'
-import { iniciarLogin, urlLogout, type ConfigOidc } from '../api/oidc'
+import { iniciarLogin, urlLogout, type Armazem, type ConfigOidc } from '../api/oidc'
 import { nomeDoUsuario } from '../api/sessao'
 
 export interface ValorSessao {
@@ -34,6 +34,28 @@ export interface PropsSessao {
   tokenInicial?: string | null
 }
 
+/** Chave do token guardado no armazém da aba: sobrevive ao F5 e some ao fechar a aba. */
+export const CHAVE_SESSAO = 'admin:sessao'
+
+interface Guardada {
+  token: string
+  idToken: string | null
+}
+
+function lerGuardada(armazem: Armazem): Guardada | null {
+  try {
+    const bruto = armazem.getItem(CHAVE_SESSAO)
+    if (bruto === null) return null
+    const v: unknown = JSON.parse(bruto)
+    if (typeof v !== 'object' || v === null) return null
+    const { token, idToken } = v as Record<string, unknown>
+    if (typeof token !== 'string' || token === '') return null
+    return { token, idToken: typeof idToken === 'string' ? idToken : null }
+  } catch {
+    return null
+  }
+}
+
 const BASE_PADRAO: Base = { catalogo: '/catalogo', identidade: '/identidade', ingresso: '/ingresso' }
 
 function configPadrao(): ConfigOidc {
@@ -52,9 +74,11 @@ export function ProvedorSessao({
   redirecionar = (url) => window.location.assign(url),
   tokenInicial = null,
 }: PropsSessao) {
-  const [token, setToken] = useState<string | null>(tokenInicial)
-  const [idToken, setIdToken] = useState<string | null>(null)
   const configEfetiva = useMemo(() => config ?? configPadrao(), [config])
+  const armazem = configEfetiva.armazem
+  const [guardada] = useState(() => (tokenInicial === null ? lerGuardada(armazem) : null))
+  const [token, setToken] = useState<string | null>(tokenInicial ?? guardada?.token ?? null)
+  const [idToken, setIdToken] = useState<string | null>(guardada?.idToken ?? null)
 
   const entrar = useCallback(
     async (rotaDeRetorno = '/') => {
@@ -63,18 +87,23 @@ export function ProvedorSessao({
     [configEfetiva, redirecionar],
   )
   const expirar = useCallback(() => {
+    armazem.removeItem(CHAVE_SESSAO)
     setToken(null)
     setIdToken(null)
-  }, [])
+  }, [armazem])
   const sair = useCallback(() => {
     const url = urlLogout(configEfetiva, idToken)
     expirar()
     redirecionar(url)
   }, [configEfetiva, idToken, expirar, redirecionar])
-  const definirToken = useCallback((t: string, id: string | null = null) => {
-    setToken(t)
-    setIdToken(id)
-  }, [])
+  const definirToken = useCallback(
+    (t: string, id: string | null = null) => {
+      armazem.setItem(CHAVE_SESSAO, JSON.stringify({ token: t, idToken: id } satisfies Guardada))
+      setToken(t)
+      setIdToken(id)
+    },
+    [armazem],
+  )
 
   const valor = useMemo<ValorSessao>(
     () => ({

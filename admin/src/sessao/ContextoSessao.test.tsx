@@ -3,7 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { ConfigOidc } from '../api/oidc'
-import { ProvedorSessao, useSessao } from './ContextoSessao'
+import { CHAVE_SESSAO, ProvedorSessao, useSessao } from './ContextoSessao'
 
 function Sonda() {
   const s = useSessao()
@@ -48,6 +48,40 @@ describe('ProvedorSessao', () => {
     expect(url.pathname).toBe('/realms/cinema/protocol/openid-connect/logout')
     expect(url.searchParams.get('id_token_hint')).toBe('idt')
     expect(url.searchParams.get('post_logout_redirect_uri')).toBe('http://localhost/')
+  })
+
+  it('guarda a sessão no armazém da aba: sobrevive a remontar (F5) e some ao expirar', async () => {
+    const u = userEvent.setup()
+    armazem.clear()
+    const { unmount } = render(
+      <ProvedorSessao config={config} redirecionar={vi.fn()}>
+        <Sonda />
+      </ProvedorSessao>,
+    )
+    await u.click(screen.getByText('definir'))
+    unmount()
+
+    const redirecionar = vi.fn()
+    render(
+      <ProvedorSessao config={config} redirecionar={redirecionar}>
+        <Sonda />
+      </ProvedorSessao>,
+    )
+    expect(screen.getByTestId('estado')).toHaveTextContent('logada:Autenticado')
+    await u.click(screen.getByText('sair'))
+    expect(new URL(String(redirecionar.mock.calls[0][0])).searchParams.get('id_token_hint')).toBe('idt')
+    expect(armazem.has(CHAVE_SESSAO)).toBe(false)
+  })
+
+  it('ignora sessão guardada corrompida', () => {
+    armazem.set(CHAVE_SESSAO, '{não é json')
+    render(
+      <ProvedorSessao config={config}>
+        <Sonda />
+      </ProvedorSessao>,
+    )
+    expect(screen.getByTestId('estado')).toHaveTextContent('anonima')
+    armazem.clear()
   })
 
   it('expirar descarta o token sem sair do Keycloak', async () => {

@@ -1,0 +1,235 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1720" height="1060" viewBox="0 0 1720 1060" font-family="DejaVu Sans, Arial, sans-serif">
+  <defs>
+    <marker id="seta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#334155"/>
+    </marker>
+    <marker id="setaLaranja" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#ea580c"/>
+    </marker>
+    <marker id="setaVerde" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#16a34a"/>
+    </marker>
+    <marker id="setaRoxa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/>
+    </marker>
+    <style>
+      .titulo { font-size: 26px; font-weight: bold; fill: #0f172a; }
+      .sub { font-size: 14px; fill: #475569; }
+      .nome { font-size: 19px; font-weight: bold; fill: #0f172a; }
+      .txt { font-size: 13px; fill: #334155; }
+      .peq { font-size: 12px; fill: #475569; }
+      .rot { font-size: 12px; fill: #1e293b; font-weight: bold; }
+      .zona { font-size: 13px; font-weight: bold; fill: #64748b; letter-spacing: 1px; }
+    </style>
+  </defs>
+
+  <rect width="1720" height="1060" fill="#f8fafc"/>
+
+  <text x="40" y="46" class="titulo">Plataforma de Ingressos de Cinema: arquitetura</text>
+  <text x="40" y="70" class="sub">4 microsserviços Go (arquitetura hexagonal) + 2 frontends React/Vite, orquestrados por um único docker-compose.yml</text>
+
+  <!-- ============ CLIENTES ============ -->
+  <text x="40" y="112" class="zona">NAVEGADOR</text>
+  <rect x="40" y="96" width="1440" height="130" rx="10" fill="none" stroke="#cbd5e1" stroke-dasharray="6 5"/>
+
+  <rect x="330" y="120" width="300" height="86" rx="10" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
+  <text x="480" y="150" text-anchor="middle" class="nome">front (loja)</text>
+  <text x="480" y="172" text-anchor="middle" class="txt">React/Vite + nginx · :5173</text>
+  <text x="480" y="192" text-anchor="middle" class="peq">catálogo, poltronas, compra, ingressos</text>
+
+  <rect x="850" y="120" width="300" height="86" rx="10" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
+  <text x="1000" y="150" text-anchor="middle" class="nome">admin (painel)</text>
+  <text x="1000" y="172" text-anchor="middle" class="txt">React/Vite + nginx · :5174</text>
+  <text x="1000" y="192" text-anchor="middle" class="peq">cadastro do catálogo · tela Portaria</text>
+
+  <!-- Barramento REST -->
+  <line x1="480" y1="206" x2="480" y2="268" stroke="#334155" stroke-width="2"/>
+  <line x1="1000" y1="206" x2="1000" y2="268" stroke="#334155" stroke-width="2"/>
+  <line x1="175" y1="268" x2="1345" y2="268" stroke="#334155" stroke-width="2"/>
+  <rect x="560" y="256" width="360" height="24" rx="12" fill="#f8fafc"/>
+  <text x="740" y="273" text-anchor="middle" class="rot">REST/HTTP + JWT (proxy reverso do nginx)</text>
+  <text x="1010" y="246" class="peq">admin: só catálogo e ingresso</text>
+  <line x1="175" y1="268" x2="175" y2="336" stroke="#334155" stroke-width="2" marker-end="url(#seta)"/>
+  <line x1="565" y1="268" x2="565" y2="336" stroke="#334155" stroke-width="2" marker-end="url(#seta)"/>
+  <line x1="955" y1="268" x2="955" y2="336" stroke="#334155" stroke-width="2" marker-end="url(#seta)"/>
+  <line x1="1345" y1="268" x2="1345" y2="336" stroke="#334155" stroke-width="2" marker-end="url(#seta)"/>
+
+  <!-- ============ KEYCLOAK ============ -->
+  <rect x="1520" y="96" width="170" height="200" rx="10" fill="#f3e8ff" stroke="#7c3aed" stroke-width="2"/>
+  <text x="1605" y="126" text-anchor="middle" class="nome">Keycloak</text>
+  <text x="1605" y="146" text-anchor="middle" class="txt">realm cinema · :8081</text>
+  <text x="1605" y="172" text-anchor="middle" class="peq">login OIDC (navegador)</text>
+  <text x="1605" y="190" text-anchor="middle" class="peq">JWKS (RS256)</text>
+  <text x="1605" y="208" text-anchor="middle" class="peq">papéis: cliente,</text>
+  <text x="1605" y="224" text-anchor="middle" class="peq">catalogo-admin,</text>
+  <text x="1605" y="240" text-anchor="middle" class="peq">portaria-validar</text>
+  <text x="1605" y="262" text-anchor="middle" class="peq">client credentials:</text>
+  <text x="1605" y="278" text-anchor="middle" class="peq">estoque-svc, portaria-svc</text>
+  <line x1="1150" y1="150" x2="1518" y2="150" stroke="#7c3aed" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#setaRoxa)"/>
+  <text x="1335" y="142" text-anchor="middle" class="peq" fill="#7c3aed">login OIDC (front e admin)</text>
+  <line x1="1605" y1="296" x2="1605" y2="318" stroke="#7c3aed" stroke-width="2" stroke-dasharray="6 4"/>
+  <line x1="40" y1="318" x2="1605" y2="318" stroke="#7c3aed" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <text x="760" y="312" text-anchor="middle" class="peq" fill="#7c3aed">serviços validam o JWT pelo JWKS (iss, aud, exp)</text>
+
+  <!-- ============ LINHAS ATÉ O POSTGRES (desenhadas antes do barramento AMQP) ============ -->
+  <g stroke="#64748b" stroke-width="2">
+    <line x1="290" y1="520" x2="290" y2="838"/>
+    <line x1="680" y1="520" x2="680" y2="838"/>
+    <line x1="1070" y1="520" x2="1070" y2="838"/>
+    <line x1="1460" y1="520" x2="1460" y2="838"/>
+  </g>
+
+  <!-- ============ MICROSSERVIÇOS ============ -->
+  <g>
+    <rect x="40" y="340" width="270" height="180" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
+    <text x="175" y="370" text-anchor="middle" class="nome">catalogo</text>
+    <text x="175" y="394" text-anchor="middle" class="txt">filmes, cinemas, salas, sessões</text>
+    <text x="175" y="418" text-anchor="middle" class="txt">REST :8082 · gRPC :9091</text>
+    <text x="175" y="446" text-anchor="middle" class="peq">escrita exige catalogo-admin</text>
+    <text x="175" y="464" text-anchor="middle" class="peq">gRPC exige catalogo-leitura-sessao</text>
+    <text x="175" y="482" text-anchor="middle" class="peq">outbox → eventos de sessão</text>
+  </g>
+  <g>
+    <rect x="430" y="340" width="270" height="180" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
+    <text x="565" y="370" text-anchor="middle" class="nome">estoque</text>
+    <text x="565" y="394" text-anchor="middle" class="txt">mapa de poltronas e reservas</text>
+    <text x="565" y="418" text-anchor="middle" class="txt">REST :8085 · admin :8090</text>
+    <text x="565" y="446" text-anchor="middle" class="peq">SELECT … FOR UPDATE NOWAIT</text>
+    <text x="565" y="464" text-anchor="middle" class="peq">outbox transacional · rate limit</text>
+    <text x="565" y="482" text-anchor="middle" class="peq">expira reserva não paga em 10 min</text>
+  </g>
+  <g>
+    <rect x="820" y="340" width="270" height="180" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
+    <text x="955" y="370" text-anchor="middle" class="nome">pagamento</text>
+    <text x="955" y="394" text-anchor="middle" class="txt">cobrança e estorno</text>
+    <text x="955" y="418" text-anchor="middle" class="txt">REST :8083</text>
+    <text x="955" y="446" text-anchor="middle" class="peq">consumidor idempotente</text>
+    <text x="955" y="464" text-anchor="middle" class="peq">estorna pagos de sessão cancelada</text>
+    <text x="955" y="482" text-anchor="middle" class="peq">outbox → resultado do pagamento</text>
+  </g>
+  <g>
+    <rect x="1210" y="340" width="270" height="180" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
+    <text x="1345" y="370" text-anchor="middle" class="nome">ingresso</text>
+    <text x="1345" y="394" text-anchor="middle" class="txt">emissão e validação (QR)</text>
+    <text x="1345" y="418" text-anchor="middle" class="txt">REST :8084</text>
+    <text x="1345" y="446" text-anchor="middle" class="peq">/meus-ingressos: papel cliente</text>
+    <text x="1345" y="464" text-anchor="middle" class="peq">/validar: portaria-validar</text>
+    <text x="1345" y="482" text-anchor="middle" class="peq">rate limit por IP</text>
+  </g>
+
+  <!-- gRPC estoque → catalogo -->
+  <line x1="428" y1="430" x2="312" y2="430" stroke="#0f172a" stroke-width="3" marker-end="url(#seta)"/>
+  <text x="370" y="398" text-anchor="middle" class="rot">gRPC mTLS</text>
+  <text x="370" y="414" text-anchor="middle" class="peq">ObterSessao</text>
+  <text x="370" y="452" text-anchor="middle" class="peq">timeout +</text>
+  <text x="370" y="468" text-anchor="middle" class="peq">breaker +</text>
+  <text x="370" y="484" text-anchor="middle" class="peq">cache 5 min</text>
+
+  <!-- Redis do estoque -->
+  <line x1="600" y1="520" x2="600" y2="548" stroke="#dc2626" stroke-width="2"/>
+  <rect x="525" y="548" width="150" height="44" rx="8" fill="#fee2e2" stroke="#dc2626" stroke-width="2"/>
+  <text x="600" y="567" text-anchor="middle" class="rot">Redis</text>
+  <text x="600" y="584" text-anchor="middle" class="peq">índice de expiração</text>
+
+  <!-- Setas AMQP: publica (laranja, para baixo), consome (verde, para cima) -->
+  <g stroke-width="2.5">
+    <line x1="80" y1="520" x2="80" y2="618" stroke="#ea580c" marker-end="url(#setaLaranja)"/>
+    <line x1="470" y1="520" x2="470" y2="618" stroke="#ea580c" marker-end="url(#setaLaranja)"/>
+    <line x1="515" y1="620" x2="515" y2="522" stroke="#16a34a" marker-end="url(#setaVerde)"/>
+    <line x1="860" y1="520" x2="860" y2="618" stroke="#ea580c" marker-end="url(#setaLaranja)"/>
+    <line x1="905" y1="620" x2="905" y2="522" stroke="#16a34a" marker-end="url(#setaVerde)"/>
+    <line x1="1295" y1="620" x2="1295" y2="522" stroke="#16a34a" marker-end="url(#setaVerde)"/>
+  </g>
+
+  <!-- ============ RABBITMQ ============ -->
+  <rect x="40" y="620" width="1440" height="160" rx="10" fill="#ffedd5" stroke="#ea580c" stroke-width="2"/>
+  <text x="760" y="645" text-anchor="middle" class="nome">RabbitMQ · exchange topic cinema.eventos (:5672, painel :15672)</text>
+
+  <g class="peq">
+    <text x="56" y="676" class="rot" fill="#ea580c">▼ publica</text>
+    <text x="56" y="694" class="peq">sessao.criada</text>
+    <text x="56" y="710" class="peq">sessao.alterada</text>
+    <text x="56" y="726" class="peq">sessao.cancelada</text>
+
+    <text x="446" y="676" class="rot" fill="#ea580c">▼ publica</text>
+    <text x="446" y="694" class="peq">reserva.criada</text>
+    <text x="580" y="676" class="rot" fill="#16a34a">▲ consome</text>
+    <text x="580" y="694" class="peq">sessao.criada</text>
+    <text x="580" y="710" class="peq">sessao.cancelada</text>
+    <text x="580" y="726" class="peq">pagamento.sucesso</text>
+    <text x="580" y="742" class="peq">pagamento.falhou</text>
+
+    <text x="836" y="676" class="rot" fill="#ea580c">▼ publica</text>
+    <text x="836" y="694" class="peq">pagamento.sucesso</text>
+    <text x="836" y="710" class="peq">pagamento.falhou</text>
+    <text x="836" y="726" class="peq">pagamento.estornado</text>
+    <text x="980" y="676" class="rot" fill="#16a34a">▲ consome</text>
+    <text x="980" y="694" class="peq">reserva.criada</text>
+    <text x="980" y="710" class="peq">sessao.cancelada</text>
+
+    <text x="1226" y="676" class="rot" fill="#16a34a">▲ consome</text>
+    <text x="1226" y="694" class="peq">pagamento.sucesso</text>
+    <text x="1226" y="710" class="peq">pagamento.estornado</text>
+    <text x="1226" y="726" class="peq">sessao.cancelada</text>
+  </g>
+  <text x="760" y="768" text-anchor="middle" class="peq">traceparent e x-request-id viajam nos headers · filas com DLQ · consumidores idempotentes (mensagens processadas)</text>
+
+  <!-- ============ POSTGRES ============ -->
+  <rect x="40" y="800" width="1440" height="130" rx="10" fill="#e0e7ff" stroke="#4f46e5" stroke-width="2"/>
+  <text x="56" y="826" class="nome">PostgreSQL · banco cinema</text>
+  <text x="380" y="826" class="peq">um schema e um papel por serviço · migrações golang-migrate (schema_migrations no schema do serviço)</text>
+  <g>
+    <rect x="200" y="840" width="180" height="70" rx="8" fill="#ffffff" stroke="#4f46e5"/>
+    <text x="290" y="870" text-anchor="middle" class="rot">schema catalogo</text>
+    <text x="290" y="890" text-anchor="middle" class="peq">+ outbox</text>
+    <rect x="590" y="840" width="180" height="70" rx="8" fill="#ffffff" stroke="#4f46e5"/>
+    <text x="680" y="870" text-anchor="middle" class="rot">schema estoque</text>
+    <text x="680" y="890" text-anchor="middle" class="peq">poltronas, reservas, outbox</text>
+    <rect x="980" y="840" width="180" height="70" rx="8" fill="#ffffff" stroke="#4f46e5"/>
+    <text x="1070" y="870" text-anchor="middle" class="rot">schema pagamento</text>
+    <text x="1070" y="890" text-anchor="middle" class="peq">+ sessoes_canceladas</text>
+    <rect x="1290" y="840" width="180" height="70" rx="8" fill="#ffffff" stroke="#4f46e5"/>
+    <text x="1380" y="870" text-anchor="middle" class="rot">schema ingresso</text>
+    <text x="1380" y="890" text-anchor="middle" class="peq">+ sessoes_canceladas</text>
+  </g>
+
+  <!-- ============ OBSERVABILIDADE ============ -->
+  <rect x="1520" y="340" width="170" height="590" rx="10" fill="#f1f5f9" stroke="#64748b" stroke-width="2"/>
+  <text x="1605" y="370" text-anchor="middle" class="nome" style="font-size:16px">Observabilidade</text>
+  <rect x="1535" y="390" width="140" height="70" rx="8" fill="#ffffff" stroke="#64748b"/>
+  <text x="1605" y="418" text-anchor="middle" class="rot">Jaeger</text>
+  <text x="1605" y="438" text-anchor="middle" class="peq">traces OTLP</text>
+  <rect x="1535" y="476" width="140" height="70" rx="8" fill="#ffffff" stroke="#64748b"/>
+  <text x="1605" y="504" text-anchor="middle" class="rot">Prometheus</text>
+  <text x="1605" y="524" text-anchor="middle" class="peq">métricas :9090</text>
+  <rect x="1535" y="562" width="140" height="70" rx="8" fill="#ffffff" stroke="#64748b"/>
+  <text x="1605" y="590" text-anchor="middle" class="rot">Grafana</text>
+  <text x="1605" y="610" text-anchor="middle" class="peq">painéis</text>
+  <text x="1605" y="670" text-anchor="middle" class="peq">todos os serviços:</text>
+  <text x="1605" y="688" text-anchor="middle" class="peq">logs slog em JSON</text>
+  <text x="1605" y="706" text-anchor="middle" class="peq">com trace_id,</text>
+  <text x="1605" y="724" text-anchor="middle" class="peq">span_id e request_id</text>
+  <text x="1605" y="760" text-anchor="middle" class="peq">OpenTelemetry por</text>
+  <text x="1605" y="778" text-anchor="middle" class="peq">HTTP, gRPC e AMQP</text>
+  <text x="1605" y="814" text-anchor="middle" class="peq">o front também envia</text>
+  <text x="1605" y="832" text-anchor="middle" class="peq">spans (OTLP)</text>
+
+  <!-- ============ FLUXO + LEGENDA ============ -->
+  <text x="40" y="966" class="rot">Fluxo de compra:</text>
+  <text x="160" y="966" class="txt">① front → estoque POST /sessoes/{id}/bloqueios  ② estoque → catalogo (gRPC) obtém preço/status  ③ trava poltronas + outbox → reserva.criada</text>
+  <text x="160" y="988" class="txt">④ pagamento cobra → pagamento.sucesso | falhou  ⑤ estoque confirma/libera poltronas · ingresso emite o ingresso  ⑥ portaria valida o QR</text>
+
+  <g transform="translate(40,1018)">
+    <line x1="0" y1="0" x2="34" y2="0" stroke="#334155" stroke-width="2" marker-end="url(#seta)"/>
+    <text x="42" y="4" class="peq">síncrono (REST/gRPC)</text>
+    <line x1="210" y1="0" x2="244" y2="0" stroke="#ea580c" stroke-width="2.5" marker-end="url(#setaLaranja)"/>
+    <text x="252" y="4" class="peq">publica evento</text>
+    <line x1="380" y1="0" x2="414" y2="0" stroke="#16a34a" stroke-width="2.5" marker-end="url(#setaVerde)"/>
+    <text x="422" y="4" class="peq">consome evento</text>
+    <line x1="550" y1="0" x2="584" y2="0" stroke="#7c3aed" stroke-width="2" stroke-dasharray="6 4"/>
+    <text x="592" y="4" class="peq">autenticação (Keycloak)</text>
+    <line x1="770" y1="0" x2="804" y2="0" stroke="#64748b" stroke-width="2"/>
+    <text x="812" y="4" class="peq">acesso a dados</text>
+    <text x="1480" y="4" text-anchor="end" class="peq">Não há chamada HTTP para pagamento ou ingresso entre serviços: só eventos.</text>
+  </g>
+</svg>

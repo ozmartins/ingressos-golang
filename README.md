@@ -4,6 +4,10 @@ Plataforma de venda de ingressos de cinema em quatro microsserviços Go, com
 PostgreSQL, Redis, RabbitMQ e Keycloak, orquestrados por um único
 [`docker-compose.yml`](docker-compose.yml) na raiz.
 
+![Arquitetura da plataforma](docs/arquitetura.png)
+
+O diagrama é gerado a partir de [`docs/arquitetura.svg`](docs/arquitetura.svg).
+
 ## Serviços
 
 | Serviço | Papel | Superfícies |

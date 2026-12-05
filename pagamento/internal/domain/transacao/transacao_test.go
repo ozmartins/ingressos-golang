@@ -247,3 +247,55 @@ func TestFormaReconhecida(t *testing.T) {
 		}
 	}
 }
+
+func paga() Transacao {
+	tr := nova()
+	_ = tr.EscolherForma(PIX, agora)
+	_ = tr.Aprovar("gw-1", agora)
+	tr.ResultadoAnunciado = true
+	return tr
+}
+
+func TestEstornarSoAPartirDePago(t *testing.T) {
+	tr := paga()
+	depois := agora.Add(time.Hour)
+	if err := tr.Estornar(depois); err != nil {
+		t.Fatalf("erro inesperado: %v", err)
+	}
+	if tr.Status != Estornado || tr.MotivoFalha != MotivoSessaoCancelada {
+		t.Fatalf("esperava ESTORNADO/SESSAO_CANCELADA, veio %s/%s", tr.Status, tr.MotivoFalha)
+	}
+	if tr.EstornadoEm == nil || !tr.EstornadoEm.Equal(depois) {
+		t.Fatalf("instante do estorno errado: %v", tr.EstornadoEm)
+	}
+	if tr.ResultadoAnunciado {
+		t.Fatal("o estorno é um anúncio novo: resultado_anunciado deve voltar a false")
+	}
+	if !tr.Status.Anunciavel() || !tr.Status.Final() {
+		t.Fatal("ESTORNADO deve ser final e anunciável")
+	}
+}
+
+func TestEstornarRecusaDemaisEstados(t *testing.T) {
+	aguardando := nova()
+	processando := nova()
+	_ = processando.EscolherForma(PIX, agora)
+	recusada := nova()
+	_ = recusada.Recusar(MotivoCartaoRecusado, agora)
+	cancelada := nova()
+	_ = cancelada.Cancelar(MotivoReservaExpirada, agora)
+	verificacao := nova()
+	_ = verificacao.MarcarPendenteVerificacao(agora)
+	estornada := paga()
+	_ = estornada.Estornar(agora)
+
+	for _, tr := range []Transacao{aguardando, processando, recusada, cancelada, verificacao, estornada} {
+		antes := tr.Status
+		if err := tr.Estornar(agora); !errors.Is(err, ErrTransicaoInvalida) {
+			t.Fatalf("%s: esperava ErrTransicaoInvalida, veio %v", antes, err)
+		}
+		if tr.Status != antes {
+			t.Fatalf("%s: status mudou para %s", antes, tr.Status)
+		}
+	}
+}

@@ -460,3 +460,49 @@ func TestFatoDeSucessoSemSessaoOmiteOsCampos(t *testing.T) {
 		}
 	}
 }
+
+func TestFatoEstornadoConformeContrato(t *testing.T) {
+	tr := transacao.Nova("t-1", "r-1", "u-1", "42.00", instante.Add(10*time.Minute), instante)
+	_ = tr.EscolherForma(transacao.PIX, instante)
+	_ = tr.Aprovar("gw-1", instante)
+	tr.SessaoID = "s1"
+	tr.Poltronas = []string{"A1"}
+	estornoEm := instante.Add(time.Hour)
+	if err := tr.Estornar(estornoEm); err != nil {
+		t.Fatal(err)
+	}
+	f, err := MontarFato(tr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if f.RoutingKey != "pagamento.estornado" || f.MessageID != "t-1" {
+		t.Fatalf("roteamento errado: %+v", f)
+	}
+	var m map[string]any
+	if err := json.Unmarshal(f.Payload, &m); err != nil {
+		t.Fatal(err)
+	}
+	quer := estornoEm.UTC().Format(time.RFC3339)
+	if m["evento"] != "PAGAMENTO_ESTORNADO" || m["versao"] != float64(1) || m["motivo"] != "SESSAO_CANCELADA" ||
+		m["estornado_em"] != quer || m["ocorrido_em"] != quer || m["transacao_id"] != "t-1" ||
+		m["reserva_id"] != "r-1" || m["usuario_id"] != "u-1" || m["sessao_id"] != "s1" {
+		t.Fatalf("payload fora do contrato: %v", m)
+	}
+	if !strings.Contains(string(f.Payload), `"valor_total":42.00`) || !strings.Contains(string(f.Payload), `"poltronas_ids":["A1"]`) {
+		t.Fatalf("valor/poltronas fora do contrato: %s", f.Payload)
+	}
+
+	semSessao := transacao.Nova("t-2", "r-2", "u-1", "42.00", instante.Add(10*time.Minute), instante)
+	_ = semSessao.EscolherForma(transacao.PIX, instante)
+	_ = semSessao.Aprovar("gw-2", instante)
+	_ = semSessao.Estornar(estornoEm)
+	f2, err := MontarFato(semSessao)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, campo := range []string{"sessao_id", "poltronas_ids"} {
+		if strings.Contains(string(f2.Payload), campo) {
+			t.Fatalf("%s deveria ser omitido: %s", campo, f2.Payload)
+		}
+	}
+}

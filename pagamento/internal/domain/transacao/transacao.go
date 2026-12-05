@@ -14,6 +14,8 @@ const (
 	Recusado            Status = "RECUSADO"
 	Cancelado           Status = "CANCELADO"
 	PendenteVerificacao Status = "PENDENTE_VERIFICACAO"
+	// Estornado: pago e devolvido ao cliente porque a sessão foi cancelada.
+	Estornado Status = "ESTORNADO"
 )
 
 type Motivo string
@@ -23,6 +25,7 @@ const (
 	MotivoSaldoInsuficiente  Motivo = "SALDO_INSUFICIENTE"
 	MotivoCartaoRecusado     Motivo = "CARTAO_RECUSADO"
 	MotivoRecusadoAdquirente Motivo = "RECUSADO_PELO_ADQUIRENTE"
+	MotivoSessaoCancelada    Motivo = "SESSAO_CANCELADA"
 )
 
 type FormaPagamento string
@@ -57,6 +60,7 @@ type Transacao struct {
 	ResultadoAnunciado     bool
 	ExpiraEm               time.Time
 	PagoEm                 *time.Time
+	EstornadoEm            *time.Time
 	CriadoEm               time.Time
 	AtualizadoEm           time.Time
 	// RequestID é o id de correlação da requisição que originou a reserva;
@@ -105,7 +109,7 @@ func (t *Transacao) EscolherForma(f FormaPagamento, agora time.Time) error {
 func (s Status) Final() bool { return s != AguardandoForma && s != Processando }
 
 func (s Status) Anunciavel() bool {
-	return s == Pago || s == Recusado || s == Cancelado
+	return s == Pago || s == Recusado || s == Cancelado || s == Estornado
 }
 
 func Expirada(expiraEm, agora time.Time) bool {
@@ -140,6 +144,21 @@ func (t *Transacao) Cancelar(motivo Motivo, agora time.Time) error {
 	}
 	t.Status = Cancelado
 	t.MotivoFalha = motivo
+	t.AtualizadoEm = agora
+	return nil
+}
+
+// Estornar devolve uma transação paga. O estorno é um resultado novo a anunciar
+// (pagamento.estornado), então resultado_anunciado volta a false.
+func (t *Transacao) Estornar(agora time.Time) error {
+	if t.Status != Pago {
+		return ErrTransicaoInvalida
+	}
+	t.Status = Estornado
+	t.MotivoFalha = MotivoSessaoCancelada
+	estornado := agora
+	t.EstornadoEm = &estornado
+	t.ResultadoAnunciado = false
 	t.AtualizadoEm = agora
 	return nil
 }

@@ -31,10 +31,13 @@ func ParseTipoTela(v string) (TipoTela, error) {
 type Sala struct {
 	ID       string
 	CinemaID string
-	Numero   int
-	TipoTela TipoTela
-	Layout   LayoutSala
-	Ativo    bool
+	// CinemaNome é só leitura: vem da junção com o cinema nas consultas e fica
+	// vazio numa sala recém-construída.
+	CinemaNome string
+	Numero     int
+	TipoTela   TipoTela
+	Layout     LayoutSala
+	Ativo      bool
 }
 
 func (s Sala) CapacidadeTotal() int { return s.Layout.CapacidadeTotal() }

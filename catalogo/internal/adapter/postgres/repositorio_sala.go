@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"gorm.io/gorm"
+
 	"github.com/oseias/ingressos-golang/catalogo/internal/domain/catalogo"
 	"github.com/oseias/ingressos-golang/catalogo/internal/domain/shared"
 	"github.com/oseias/ingressos-golang/catalogo/internal/usecase"
@@ -39,6 +41,20 @@ func (r salaRow) paraDominio() (catalogo.Sala, error) {
 	}, nil
 }
 
+func (r salaLidaRow) paraDominio() (catalogo.Sala, error) {
+	sala, err := salaRow{ID: r.ID, CinemaID: r.CinemaID, Numero: r.Numero, TipoTela: r.TipoTela,
+		Layout: r.Layout, Ativo: r.Ativo}.paraDominio()
+	if err != nil {
+		return catalogo.Sala{}, err
+	}
+	sala.CinemaNome = r.CinemaNome
+	return sala, nil
+}
+
+func (r *RepositorioSala) consultaLida(ctx context.Context) *gorm.DB {
+	return r.banco.conn(ctx).Table("salas").Joins("JOIN cinemas c ON c.id = salas.cinema_id")
+}
+
 func erroDeEscritaDeSala(err error, acao string, numero int) error {
 	if violaRestricao(err, indiceNumeroDaSalaAtiva) {
 		return fmt.Errorf("%w: o cinema já tem uma sala ativa de número %d", shared.ErrConflito, numero)
@@ -60,19 +76,21 @@ func (r *RepositorioSala) Listar(
 	filtro usecase.FiltroSalas,
 	req shared.PageRequest,
 ) (shared.Page[catalogo.Sala], error) {
-	base := r.banco.conn(ctx).Model(&salaRow{})
+	base := r.consultaLida(ctx)
 	if filtro.Ativo != nil {
-		base = base.Where("ativo = ?", *filtro.Ativo)
+		base = base.Where("salas.ativo = ?", *filtro.Ativo)
 	}
 	if filtro.CinemaID != "" {
-		base = base.Where("cinema_id = ?", filtro.CinemaID)
+		base = base.Where("salas.cinema_id = ?", filtro.CinemaID)
 	}
-	return consultarPaginado(base, "", "cinema_id, numero, id", req, salaRow.paraDominio)
+	return consultarPaginado(base, colunasSalaLida, "salas.cinema_id, salas.numero, salas.id", req,
+		salaLidaRow.paraDominio)
 }
 
 func (r *RepositorioSala) BuscarPorID(ctx context.Context, salaID string) (catalogo.Sala, error) {
-	var linhas []salaRow
-	if err := r.banco.conn(ctx).Where("id = ?", salaID).Limit(1).Find(&linhas).Error; err != nil {
+	var linhas []salaLidaRow
+	if err := r.consultaLida(ctx).Select(colunasSalaLida).Where("salas.id = ?", salaID).
+		Limit(1).Find(&linhas).Error; err != nil {
 		return catalogo.Sala{}, fmt.Errorf("lendo sala: %w", err)
 	}
 	if len(linhas) == 0 {

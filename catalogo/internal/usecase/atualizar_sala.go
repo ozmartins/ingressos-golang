@@ -40,5 +40,6 @@ func (uc AtualizarSala) Executar(ctx context.Context, salaID string, dados catal
 	if err := uc.Salas.Atualizar(ctx, sala); err != nil {
 		return catalogo.Sala{}, err
 	}
+	sala.CinemaNome = atual.CinemaNome
 	return sala, nil
 }

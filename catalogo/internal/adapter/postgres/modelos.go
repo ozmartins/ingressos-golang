@@ -38,6 +38,20 @@ type salaRow struct {
 
 func (salaRow) TableName() string { return "salas" }
 
+// salaLidaRow é a sala lida com o nome do cinema (junção com cinemas).
+type salaLidaRow struct {
+	ID         string `gorm:"column:id"`
+	CinemaID   string `gorm:"column:cinema_id"`
+	CinemaNome string `gorm:"column:cinema_nome"`
+	Numero     int    `gorm:"column:numero"`
+	TipoTela   string `gorm:"column:tipo_tela"`
+	Layout     []byte `gorm:"column:layout"`
+	Ativo      bool   `gorm:"column:ativo"`
+}
+
+const colunasSalaLida = "salas.id, salas.cinema_id, salas.numero, salas.tipo_tela, " +
+	"salas.layout, salas.ativo, c.nome AS cinema_nome"
+
 type sessaoRow struct {
 	ID             string    `gorm:"column:id;primaryKey"`
 	FilmeID        string    `gorm:"column:filme_id"`
@@ -61,11 +75,12 @@ type sessaoDetalhadaRow struct {
 	DataHoraInicio time.Time `gorm:"column:data_hora_inicio"`
 	Idioma         string    `gorm:"column:idioma"`
 	PrecoBase      string    `gorm:"column:preco_base"`
+	Status         string    `gorm:"column:status"`
 }
 
 const colunasSessaoDetalhada = `s.id, s.filme_id, f.titulo AS filme_titulo,
 	c.id AS cinema_id, c.nome AS cinema_nome, sa.numero AS sala_numero,
-	sa.tipo_tela, s.data_hora_inicio, s.idioma, s.preco_base`
+	sa.tipo_tela, s.data_hora_inicio, s.idioma, s.preco_base, s.status`
 
 type outboxRow struct {
 	ID         int64  `gorm:"column:id;primaryKey;autoIncrement"`

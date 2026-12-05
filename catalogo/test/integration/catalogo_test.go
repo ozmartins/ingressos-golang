@@ -148,6 +148,11 @@ func TestListarCinemasESalas(t *testing.T) {
 	if ps.Itens[0].Numero > ps.Itens[1].Numero {
 		t.Error("salas deveriam vir ordenadas por número")
 	}
+	for _, s := range ps.Itens {
+		if s.CinemaNome != "CineMark - Shopping Centro" {
+			t.Errorf("sala %s sem o nome do cinema: %q", s.ID, s.CinemaNome)
+		}
+	}
 }
 
 func TestListarSalasDeCinemaInexistente(t *testing.T) {

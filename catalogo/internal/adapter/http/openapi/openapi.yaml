@@ -559,6 +559,12 @@ components:
       properties:
         id: { type: string, format: uuid }
         cinema_id: { type: string, format: uuid }
+        cinema_nome:
+          type: string
+          readOnly: true
+          description: |
+            Nome do cinema da sala. Vem nas leituras (listagem, detalhe e
+            atualização); a resposta da criação não o traz.
         numero: { type: integer }
         tipo_tela: { type: string, enum: ['2D', '3D', IMAX, VIP] }
         fileiras:
@@ -694,7 +700,7 @@ components:
 
     SessaoNaGrade:
       type: object
-      required: [id, filme_id, filme_titulo, cinema_id, cinema_nome, sala_numero, tipo_tela, data_hora_inicio, idioma, preco_base]
+      required: [id, filme_id, filme_titulo, cinema_id, cinema_nome, sala_numero, tipo_tela, data_hora_inicio, idioma, preco_base, status]
       properties:
         id: { type: string, format: uuid }
         filme_id: { type: string, format: uuid }
@@ -709,6 +715,7 @@ components:
           type: string
           description: Decimal exato em texto, para não perder precisão em ponto flutuante
           example: '42.00'
+        status: { type: string, enum: [AGENDADA, EM_ANDAMENTO, FINALIZADA, CANCELADA] }
 
     PaginaFilmes:
       type: object

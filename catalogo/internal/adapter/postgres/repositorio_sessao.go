@@ -53,7 +53,7 @@ func (r sessaoDetalhadaRow) paraDominio() (catalogo.SessaoDetalhada, error) {
 		ID: r.ID, FilmeID: r.FilmeID, FilmeTitulo: r.FilmeTitulo,
 		CinemaID: r.CinemaID, CinemaNome: r.CinemaNome, SalaNumero: r.SalaNumero,
 		TipoTela: catalogo.TipoTela(r.TipoTela), DataHoraInicio: r.DataHoraInicio.UTC(),
-		Idioma: catalogo.Idioma(r.Idioma), PrecoBase: preco,
+		Idioma: catalogo.Idioma(r.Idioma), PrecoBase: preco, Status: catalogo.StatusSessao(r.Status),
 	}, nil
 }
 

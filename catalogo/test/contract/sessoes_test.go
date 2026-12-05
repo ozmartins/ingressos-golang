@@ -26,6 +26,7 @@ func gradeDeTeste(n int) []catalogo.SessaoDetalhada {
 			DataHoraInicio: base.Add(time.Duration(i) * time.Hour),
 			Idioma:         catalogo.Legendado,
 			PrecoBase:      catalogo.DinheiroDeCentavos(4200),
+			Status:         catalogo.SessaoAgendada,
 		})
 	}
 	return g
@@ -43,11 +44,14 @@ func TestGetSessoesRetornaCamposConsolidados(t *testing.T) {
 		t.Fatalf("esperava 3 sessões, obteve %d", len(e.Itens))
 	}
 	obrigatorios := []string{"id", "filme_id", "filme_titulo", "cinema_id", "cinema_nome",
-		"sala_numero", "tipo_tela", "data_hora_inicio", "idioma", "preco_base"}
+		"sala_numero", "tipo_tela", "data_hora_inicio", "idioma", "preco_base", "status"}
 	for _, campo := range obrigatorios {
 		if _, ok := e.Itens[0][campo]; !ok {
 			t.Errorf("campo obrigatório %q ausente", campo)
 		}
+	}
+	if e.Itens[0]["status"] != "AGENDADA" {
+		t.Errorf("status = %v, esperava AGENDADA", e.Itens[0]["status"])
 	}
 }
 

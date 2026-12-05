@@ -143,6 +143,7 @@ type fileiraDTO struct {
 type salaDTO struct {
 	ID              string       `json:"id"`
 	CinemaID        string       `json:"cinema_id"`
+	CinemaNome      string       `json:"cinema_nome,omitempty"`
 	Numero          int          `json:"numero"`
 	TipoTela        string       `json:"tipo_tela"`
 	Fileiras        []fileiraDTO `json:"fileiras"`
@@ -156,7 +157,7 @@ func paraSalaDTO(s catalogo.Sala) salaDTO {
 		fileiras = append(fileiras, fileiraDTO{
 			Fileira: f.Letra, Assentos: f.Assentos, Tipo: string(f.Tipo)})
 	}
-	return salaDTO{ID: s.ID, CinemaID: s.CinemaID, Numero: s.Numero,
+	return salaDTO{ID: s.ID, CinemaID: s.CinemaID, CinemaNome: s.CinemaNome, Numero: s.Numero,
 		TipoTela: string(s.TipoTela), Fileiras: fileiras,
 		CapacidadeTotal: s.CapacidadeTotal(), Ativo: s.Ativo}
 }
@@ -219,6 +220,7 @@ type sessaoDTO struct {
 	DataHoraInicio string `json:"data_hora_inicio"`
 	Idioma         string `json:"idioma"`
 	PrecoBase      string `json:"preco_base"`
+	Status         string `json:"status"`
 }
 
 func paraSessaoDTO(s catalogo.SessaoDetalhada) sessaoDTO {
@@ -226,7 +228,7 @@ func paraSessaoDTO(s catalogo.SessaoDetalhada) sessaoDTO {
 		ID: s.ID, FilmeID: s.FilmeID, FilmeTitulo: s.FilmeTitulo,
 		CinemaID: s.CinemaID, CinemaNome: s.CinemaNome, SalaNumero: s.SalaNumero,
 		TipoTela: string(s.TipoTela), DataHoraInicio: s.DataHoraInicio.UTC().Format(time.RFC3339),
-		Idioma: string(s.Idioma), PrecoBase: s.PrecoBase.String(),
+		Idioma: string(s.Idioma), PrecoBase: s.PrecoBase.String(), Status: string(s.Status),
 	}
 }
 

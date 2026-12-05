@@ -16,9 +16,10 @@ import (
 )
 
 const (
-	cinemaDasFixtures  = "b1b2c3d4-0000-4000-8000-000000000001"
-	filmeDasFixtures   = "c394c8b3-76a1-4328-b803-02f5923b7a15"
-	salaVipDasFixtures = "d1b2c3d4-0000-4000-8000-000000000003"
+	cinemaDasFixtures    = "b1b2c3d4-0000-4000-8000-000000000001"
+	nomeDoCinemaFixtures = "CineMark - Shopping Centro"
+	filmeDasFixtures     = "c394c8b3-76a1-4328-b803-02f5923b7a15"
+	salaVipDasFixtures   = "d1b2c3d4-0000-4000-8000-000000000003"
 )
 
 func dadosSala(numero int) catalogo.DadosSala {
@@ -52,6 +53,7 @@ func TestEscritaDeSalaRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatalf("BuscarPorID: %v", err)
 	}
+	sala.CinemaNome = nomeDoCinemaFixtures // a leitura traz o nome do cinema (junção)
 	if !reflect.DeepEqual(lida, sala) {
 		t.Fatalf("a sala lida difere da gravada:\n gravada: %+v\n lida:    %+v", sala, lida)
 	}
@@ -66,6 +68,7 @@ func TestEscritaDeSalaRoundTrip(t *testing.T) {
 	if err := repo.Atualizar(ctx, alterada); err != nil {
 		t.Fatalf("Atualizar: %v", err)
 	}
+	alterada.CinemaNome = nomeDoCinemaFixtures
 	if relida, err := repo.BuscarPorID(ctx, id); err != nil || !reflect.DeepEqual(relida, alterada) {
 		t.Fatalf("a atualização não persistiu: %+v (%v)", relida, err)
 	}

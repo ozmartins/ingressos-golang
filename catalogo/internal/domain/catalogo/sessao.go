@@ -160,4 +160,5 @@ type SessaoDetalhada struct {
 	DataHoraInicio time.Time
 	Idioma         Idioma
 	PrecoBase      Dinheiro
+	Status         StatusSessao
 }

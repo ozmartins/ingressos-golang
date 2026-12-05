@@ -139,6 +139,20 @@ func TestGetSalaPorIDDevolveASala(t *testing.T) {
 	}
 }
 
+func TestGetSalaDevolveONomeDoCinema(t *testing.T) {
+	sala := salaDeTeste()
+	sala.CinemaNome = "CineMark - Shopping Centro"
+	amb := montarComSalas(t, []catalogo.Sala{sala})
+	resp, corpo := obter(t, amb.servidor, caminhoDasSalas+"/"+salaID)
+
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("status %d (corpo: %s)", resp.StatusCode, corpo)
+	}
+	if nome := decodificarSala(t, corpo)["cinema_nome"]; nome != "CineMark - Shopping Centro" {
+		t.Fatalf("cinema_nome = %v", nome)
+	}
+}
+
 func TestGetSalaInexistenteDevolve404DeSala(t *testing.T) {
 	amb := montarComSalas(t, nil)
 	resp, corpo := obter(t, amb.servidor, caminhoDasSalas+"/"+salaID)

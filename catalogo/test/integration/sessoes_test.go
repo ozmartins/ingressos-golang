@@ -46,7 +46,7 @@ func TestGradeConsolidaFilmeCinemaESala(t *testing.T) {
 		t.Fatalf("esperava 2 sessões de Duna visíveis, obteve %d", p.Total)
 	}
 	for _, s := range p.Itens {
-		if s.FilmeTitulo != "Duna: Parte 2" || s.CinemaNome == "" || s.SalaNumero == 0 || s.TipoTela == "" {
+		if s.FilmeTitulo != "Duna: Parte 2" || s.CinemaNome == "" || s.SalaNumero == 0 || s.TipoTela == "" || s.Status == "" {
 			t.Fatalf("junção incompleta: %+v", s)
 		}
 	}

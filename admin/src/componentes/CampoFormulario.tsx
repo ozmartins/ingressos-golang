@@ -8,12 +8,14 @@ interface Props {
   valor: string
   erro?: string
   relacionado?: Relacionado
+  /** Filtro da listagem do relacionado (cascata); `null` = o campo do qual depende está vazio. */
+  filtroRelacionado?: Record<string, string> | null
   onMudar: (valor: string) => void
 }
 
 const TEXTO_LONGO = new Set(['sinopse'])
 
-export function CampoFormulario({ campo, valor, erro, relacionado, onMudar }: Props) {
+export function CampoFormulario({ campo, valor, erro, relacionado, filtroRelacionado, onMudar }: Props) {
   const id = `campo-${campo.chave}`
   const idErro = `erro-${campo.chave}`
   const idAjuda = `ajuda-${campo.chave}`
@@ -68,6 +70,7 @@ export function CampoFormulario({ campo, valor, erro, relacionado, onMudar }: Pr
             valor={valor}
             invalido={erro !== undefined}
             descritoPor={descritoPor}
+            filtro={filtroRelacionado}
             onMudar={onMudar}
           />
         ) : (

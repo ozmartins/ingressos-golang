@@ -96,7 +96,7 @@ describe('FORMULARIOS', () => {
   })
 
   it('sessões: atualizar não pede sala_id; preço é decimal (string)', () => {
-    expect(chaves('sessoes.criar')).toEqual(['filme_id*', 'sala_id*', 'data_hora_inicio*', 'idioma*', 'preco_base*', 'status'])
+    expect(chaves('sessoes.criar')).toEqual(['filme_id*', 'cinema_id*', 'sala_id*', 'data_hora_inicio*', 'idioma*', 'preco_base*', 'status'])
     expect(chaves('sessoes.atualizar')).toEqual(['filme_id*', 'data_hora_inicio*', 'idioma*', 'preco_base*', 'status'])
     expect(FORMULARIOS['sessoes.criar'].find((x) => x.chave === 'preco_base')?.tipo).toBe('decimal')
   })

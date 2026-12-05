@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { BASE_TESTE, fakeFetch, respostaJson } from '../api/fakes'
@@ -61,8 +61,12 @@ describe('CampoFormulario', () => {
         />
       </ProvedorSessao>,
     )
+    const u = userEvent.setup()
+    const campoCinema = screen.getByLabelText(/Cinema/)
+    expect(campoCinema).toHaveAttribute('aria-haspopup', 'listbox')
+    await waitFor(() => expect(campoCinema).toBeEnabled())
+    await u.click(campoCinema)
     expect(await screen.findByRole('option', { name: 'Cine UFSC' })).toBeInTheDocument()
-    expect(screen.getByLabelText(/Id do cinema/).tagName).toBe('SELECT')
   })
 
   it('uuid relacionado cai para texto se a listagem falhar', async () => {

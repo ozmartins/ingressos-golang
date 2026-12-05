@@ -17,6 +17,14 @@ const rotas = (
 
 const CINEMA_ID = '0b7f4d32-5a3a-4d0e-9d1f-3f4b3c1d2e10'
 
+/** Abre a lista de um campo relacionado (quando já carregou) e escolhe a opção. */
+async function escolher(u: ReturnType<typeof userEvent.setup>, rotulo: RegExp, opcao: string) {
+  const campo = await screen.findByLabelText(rotulo)
+  await waitFor(() => expect(campo).toBeEnabled())
+  await u.click(campo)
+  await u.click(await screen.findByRole('option', { name: opcao }))
+}
+
 async function preencherFilme(u: ReturnType<typeof userEvent.setup>) {
   await u.type(screen.getByLabelText(/^Título/), 'Duna')
   await u.type(screen.getByLabelText(/^Duração/), '155')
@@ -134,7 +142,7 @@ describe('FormularioRecurso — sala', () => {
       c.metodo === 'GET' ? respostaJson(200, { itens: [{ id: CINEMA_ID, nome: 'Cine UFSC' }] }) : respostaJson(201, { id: 's1' }),
     )
     montarRotas(rotas, { fetchFn: fn, rota: '/salas/novo', autenticada: true })
-    await u.selectOptions(await screen.findByLabelText(/Id do cinema/), 'Cine UFSC')
+    await escolher(u, /^Cinema/, 'Cine UFSC')
     await u.type(screen.getByLabelText(/Número da sala/), '1')
     await u.selectOptions(screen.getByLabelText(/Tipo de tela/), '2D')
     await u.type(screen.getByLabelText('Letra da fileira 1'), 'a')
@@ -155,6 +163,57 @@ describe('FormularioRecurso — sala', () => {
         { fileira: 'B', assentos: 8, tipo: 'PCD' },
       ],
     })
+  })
+})
+
+describe('FormularioRecurso — sessão', () => {
+  const FILME = '1b7f4d32-5a3a-4d0e-9d1f-3f4b3c1d2e10'
+  const OUTRO_CINEMA = '2b7f4d32-5a3a-4d0e-9d1f-3f4b3c1d2e10'
+  const SALA = '3b7f4d32-5a3a-4d0e-9d1f-3f4b3c1d2e10'
+
+  function responder(c: { url: string; metodo: string }) {
+    if (c.metodo !== 'GET') return respostaJson(201, { id: 'n1' })
+    if (c.url.includes('/filmes')) return respostaJson(200, { itens: [{ id: FILME, titulo: 'Duna' }] })
+    if (c.url.includes('/cinemas'))
+      return respostaJson(200, { itens: [{ id: CINEMA_ID, nome: 'Cine UFSC' }, { id: OUTRO_CINEMA, nome: 'Cine Centro' }] })
+    const doCinema = new URL(c.url, 'http://x').searchParams.get('cinema_id')
+    return respostaJson(200, {
+      itens: doCinema === CINEMA_ID ? [{ id: SALA, cinema_id: CINEMA_ID, cinema_nome: 'Cine UFSC', numero: 1, tipo_tela: '2D' }] : [],
+    })
+  }
+
+  it('sala só lista as do cinema escolhido; o cinema não vai no corpo', async () => {
+    const u = userEvent.setup()
+    const { fn, chamadas } = fetchRoteado(responder)
+    montarRotas(rotas, { fetchFn: fn, rota: '/sessoes/novo', autenticada: true })
+    expect(screen.getByRole('heading', { name: 'Nova sessão' })).toBeInTheDocument()
+    const sala = screen.getByLabelText(/^Sala/)
+    expect(sala).toBeDisabled()
+    expect(sala).toHaveTextContent('Escolha o cinema primeiro')
+
+    await escolher(u, /^Filme/, 'Duna')
+    await escolher(u, /^Cinema/, 'Cine UFSC')
+    await escolher(u, /^Sala/, 'Cine UFSC · Sala 1 · 2D')
+    expect(chamadas.some((c) => c.url.includes('/salas') && c.url.includes(`cinema_id=${CINEMA_ID}`))).toBe(true)
+
+    await u.type(screen.getByLabelText(/^Início/), '2026-12-20T20:00')
+    await u.selectOptions(screen.getByLabelText(/^Idioma/), 'DUBLADO')
+    await u.type(screen.getByLabelText(/^Preço/), '30')
+    await u.click(screen.getByRole('button', { name: 'Salvar' }))
+    await screen.findByText('lista')
+    const post = chamadas.find((c) => c.metodo === 'POST')!
+    expect(post.corpo).toMatchObject({ filme_id: FILME, sala_id: SALA })
+    expect(post.corpo).not.toHaveProperty('cinema_id')
+  })
+
+  it('trocar o cinema limpa a sala escolhida', async () => {
+    const u = userEvent.setup()
+    const { fn } = fetchRoteado(responder)
+    montarRotas(rotas, { fetchFn: fn, rota: '/sessoes/novo', autenticada: true })
+    await escolher(u, /^Cinema/, 'Cine UFSC')
+    await escolher(u, /^Sala/, 'Cine UFSC · Sala 1 · 2D')
+    await escolher(u, /^Cinema/, 'Cine Centro')
+    await waitFor(() => expect(screen.getByLabelText(/^Sala/)).toHaveTextContent('Selecione'))
   })
 })
 
@@ -184,7 +243,7 @@ describe('FormularioRecurso — editar', () => {
     const { fn } = fetchRoteado(() => respostaJson(200, { id: 's1', numero: 2, tipo_tela: 'IMAX', ativo: true }))
     montarRotas(rotas, { fetchFn: fn, rota: '/salas/s1/editar', autenticada: true })
     await screen.findByLabelText(/Número da sala/)
-    expect(screen.queryByLabelText(/Id do cinema/)).not.toBeInTheDocument()
+    expect(screen.queryByLabelText(/^Cinema/)).not.toBeInTheDocument()
     expect(screen.queryByText('Fileiras')).not.toBeInTheDocument()
   })
 

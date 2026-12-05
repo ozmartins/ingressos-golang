@@ -66,6 +66,27 @@ function Formulario({ recurso, id, registro }: PropsFormulario) {
     alvo?.focus()
   }, [tentativasInvalidas])
 
+  /** Filtro da lista de um campo em cascata; `null` enquanto o campo do qual depende está vazio. */
+  function filtroDaCascata(chave: string): Record<string, string> | undefined | null {
+    const dep = recurso.relacionados[chave]?.filtradoPor
+    if (dep === undefined || !campos.some((c) => c.chave === dep.campo)) return undefined
+    const escolhido = valores.campos[dep.campo] ?? ''
+    return escolhido === '' ? null : { [dep.parametro]: escolhido }
+  }
+
+  /** Muda um campo e limpa os que dependem dele (ex.: trocar o cinema limpa a sala). */
+  function mudarCampo(chave: string, valor: string) {
+    setValores((atual) => {
+      const novos = { ...atual.campos, [chave]: valor }
+      if (atual.campos[chave] !== valor) {
+        for (const [outro, rel] of Object.entries(recurso.relacionados)) {
+          if (rel.filtradoPor?.campo === chave && outro in novos) novos[outro] = ''
+        }
+      }
+      return { ...atual, campos: novos }
+    })
+  }
+
   const titulo = editando
     ? `Editar ${recurso.rotuloSingular}`
     : `${recurso.artigo === 'a' ? 'Nova' : 'Novo'} ${recurso.rotuloSingular}`
@@ -131,7 +152,8 @@ function Formulario({ recurso, id, registro }: PropsFormulario) {
                 valor={valores.campos[c.chave] ?? ''}
                 erro={erros[c.chave]}
                 relacionado={recurso.relacionados[c.chave]}
-                onMudar={(v) => setValores((atual) => ({ ...atual, campos: { ...atual.campos, [c.chave]: v } }))}
+                filtroRelacionado={filtroDaCascata(c.chave)}
+                onMudar={(v) => mudarCampo(c.chave, v)}
               />
             ),
           )}

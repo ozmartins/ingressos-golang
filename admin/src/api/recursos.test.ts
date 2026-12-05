@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { FORMULARIOS } from './formularios'
-import { ORDEM_RECURSOS, RECURSOS, ehRecurso } from './recursos'
+import { ORDEM_RECURSOS, RECURSOS, RELACIONADOS_DE_FILTRO, ehRecurso } from './recursos'
 import { TABELA } from './tabela'
 
 describe('RECURSOS', () => {
@@ -44,11 +44,22 @@ describe('RECURSOS', () => {
     expect(RECURSOS.salas.relacionados.cinema_id.recurso).toBe('cinemas')
     expect(RECURSOS.sessoes.relacionados.filme_id.recurso).toBe('filmes')
     expect(RECURSOS.sessoes.relacionados.sala_id.recurso).toBe('salas')
+    expect(RECURSOS.sessoes.relacionados.sala_id.filtradoPor).toMatchObject({ campo: 'cinema_id', parametro: 'cinema_id' })
   })
 
   it('ehRecurso valida nomes de rota', () => {
     expect(ehRecurso('filmes')).toBe(true)
     expect(ehRecurso('estado')).toBe(false)
     expect(ehRecurso(undefined)).toBe(false)
+  })
+})
+
+describe('salas', () => {
+  it('mostra o nome do cinema na tabela e no rótulo da lista de escolha', () => {
+    const sala = { id: 's1', cinema_id: 'c1', cinema_nome: 'Cine UFSC', numero: 1, tipo_tela: '2D', ativo: true }
+    const coluna = RECURSOS.salas.colunas.find((c) => c.titulo === 'Cinema')!
+    expect(coluna.valor(sala)).toBe('Cine UFSC')
+    expect(RELACIONADOS_DE_FILTRO.salas.rotuloItem(sala)).toBe('Cine UFSC · Sala 1 · 2D')
+    expect(RELACIONADOS_DE_FILTRO.salas.rotuloItem({ ...sala, ativo: false })).toBe('Cine UFSC · Sala 1 · 2D · inativa')
   })
 })

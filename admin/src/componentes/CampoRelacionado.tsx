@@ -1,5 +1,5 @@
 import type { Relacionado } from '../api/recursos'
-import { useRelacionados } from './useRelacionados'
+import { SeletorRelacionado } from './SeletorRelacionado'
 
 interface Props {
   id: string
@@ -7,43 +7,24 @@ interface Props {
   valor: string
   invalido: boolean
   descritoPor?: string
+  /** Parâmetros extras da listagem; `null` enquanto o campo do qual este depende está vazio. */
+  filtro?: Record<string, string> | null
   onMudar: (valor: string) => void
 }
 
-/** Select de entidades relacionadas; se a listagem falhar, cai para um campo de texto (UUID). */
-export function CampoRelacionado({ id, relacionado, valor, invalido, descritoPor, onMudar }: Props) {
-  const estado = useRelacionados(relacionado.recurso)
-  if (estado.fase === 'erro') {
-    return (
-      <input
-        type="text"
-        id={id}
-        value={valor}
-        placeholder="Id (UUID)"
-        aria-invalid={invalido}
-        aria-describedby={descritoPor}
-        onChange={(e) => onMudar(e.target.value)}
-      />
-    )
-  }
-  const opcoes = estado.fase === 'ok' ? estado.opcoes : []
-  const atualFora = valor !== '' && !opcoes.some((o) => o.valor === valor)
+/** Escolha de uma entidade relacionada num formulário (lista com rolagem infinita). */
+export function CampoRelacionado({ id, relacionado, valor, invalido, descritoPor, filtro, onMudar }: Props) {
   return (
-    <select
+    <SeletorRelacionado
       id={id}
-      value={valor}
-      aria-invalid={invalido}
-      aria-describedby={descritoPor}
-      disabled={estado.fase === 'carregando'}
-      onChange={(e) => onMudar(e.target.value)}
-    >
-      <option value="">{estado.fase === 'carregando' ? 'Carregando…' : 'Selecione'}</option>
-      {atualFora && <option value={valor}>{valor}</option>}
-      {opcoes.map((o) => (
-        <option key={o.valor} value={o.valor}>
-          {o.rotulo}
-        </option>
-      ))}
-    </select>
+      relacionado={relacionado}
+      valor={valor}
+      onMudar={onMudar}
+      rotuloVazio="Selecione"
+      filtro={filtro}
+      aguardando={relacionado.filtradoPor?.aviso}
+      invalido={invalido}
+      descritoPor={descritoPor}
+    />
   )
 }

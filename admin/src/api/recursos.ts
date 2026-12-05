@@ -42,6 +42,11 @@ export interface Filtro {
 export interface Relacionado {
   recurso: Recurso
   rotuloItem: (o: Registro) => string
+  /**
+   * Cascata: a lista só traz os itens do valor escolhido em outro campo do
+   * formulário (ex.: salas do cinema escolhido). Trocar aquele campo limpa este.
+   */
+  filtradoPor?: { campo: string; parametro: string; aviso: string }
 }
 
 export interface ConfigRecurso {
@@ -78,8 +83,18 @@ const CINEMAS_REL: Relacionado = { recurso: 'cinemas', rotuloItem: (o) => texto(
 const SALAS_REL: Relacionado = {
   recurso: 'salas',
   rotuloItem: (o) =>
-    `${juntar([`Sala ${numero(o, 'numero') ?? '?'}`, texto(o, 'tipo_tela')])} (${id(o).slice(0, 8)})`,
+    juntar([
+      texto(o, 'cinema_nome') ?? texto(o, 'cinema_id')?.slice(0, 8),
+      `Sala ${numero(o, 'numero') ?? '?'}`,
+      texto(o, 'tipo_tela'),
+      o.ativo === false ? 'inativa' : undefined,
+    ]),
 }
+const SALAS_DO_CINEMA_REL: Relacionado = {
+  ...SALAS_REL,
+  filtradoPor: { campo: 'cinema_id', parametro: 'cinema_id', aviso: 'Escolha o cinema primeiro' },
+}
+const cinemaDaSala = (o: Registro): string => texto(o, 'cinema_nome') ?? texto(o, 'cinema_id') ?? ''
 
 const salaDaGrade = (o: Registro): string => {
   const n = numero(o, 'sala_numero')
@@ -169,6 +184,7 @@ export const RECURSOS: Record<Recurso, ConfigRecurso> = {
     rotuloSingular: 'sala',
     artigo: 'a',
     colunas: [
+      { titulo: 'Cinema', valor: cinemaDaSala },
       { titulo: 'Número', valor: (o) => String(numero(o, 'numero') ?? '') },
       { titulo: 'Tela', valor: (o) => texto(o, 'tipo_tela') ?? '' },
       { titulo: 'Lugares', valor: (o) => String(numero(o, 'capacidade_total') ?? '') },
@@ -182,7 +198,7 @@ export const RECURSOS: Record<Recurso, ConfigRecurso> = {
         ['Lugares', String(numero(o, 'capacidade_total') ?? '')],
         ['Fileiras', formatarFileiras(o.fileiras)],
         ['Situação', situacao(o, 'Ativa', 'Inativa')],
-        ['Cinema', texto(o, 'cinema_id')],
+        ['Cinema', cinemaDaSala(o)],
         ['Id', id(o)],
       ),
     filtros: [
@@ -192,7 +208,7 @@ export const RECURSOS: Record<Recurso, ConfigRecurso> = {
     formularioCriar: form('salas', 'criar'),
     formularioEditar: form('salas', 'atualizar'),
     relacionados: { cinema_id: CINEMAS_REL },
-    tituloRegistro: (o) => `Sala ${numero(o, 'numero') ?? id(o)}`,
+    tituloRegistro: (o) => juntar([texto(o, 'cinema_nome'), `Sala ${numero(o, 'numero') ?? id(o)}`]),
     descricaoRemocao: (o) => `Remover a sala ${numero(o, 'numero') ?? id(o)}?`,
   },
 
@@ -229,7 +245,7 @@ export const RECURSOS: Record<Recurso, ConfigRecurso> = {
     ],
     formularioCriar: form('sessoes', 'criar'),
     formularioEditar: form('sessoes', 'atualizar'),
-    relacionados: { filme_id: FILMES_REL, sala_id: SALAS_REL },
+    relacionados: { filme_id: FILMES_REL, cinema_id: CINEMAS_REL, sala_id: SALAS_DO_CINEMA_REL },
     tituloRegistro: (o) =>
       juntar([texto(o, 'filme_titulo') ?? 'Sessão', dataHora(o.data_hora_inicio)], ' — '),
     descricaoRemocao: (o) =>

@@ -69,11 +69,11 @@ export function validarTudo(campos: CampoDef[], valores: ValoresForm): Resultado
     }
     const r = converter(c, valores.campos[c.chave] ?? '')
     if ('erro' in r) erros[c.chave] = r.erro
-    else respostas[c.chave] = r.valor
+    else if (!c.local) respostas[c.chave] = r.valor
   }
 
   if (Object.keys(erros).length > 0) return { erros }
-  return { erros, corpo: montarCorpo(campos, respostas) }
+  return { erros, corpo: montarCorpo(campos.filter((c) => !c.local), respostas) }
 }
 
 function validarFileiras(linhas: FileiraForm[]): { valor: unknown[] } | { erro: string } {

@@ -1,5 +1,5 @@
-import type { ConfigRecurso, Filtro } from '../api/recursos'
-import { useRelacionados } from './useRelacionados'
+import { RELACIONADOS_DE_FILTRO, type ConfigRecurso, type Filtro } from '../api/recursos'
+import { SeletorRelacionado } from './SeletorRelacionado'
 
 interface Props {
   recurso: ConfigRecurso
@@ -8,20 +8,15 @@ interface Props {
 }
 
 function FiltroRelacionado({ filtro, valor, onMudar }: { filtro: Filtro; valor: string; onMudar: (v: string) => void }) {
-  const estado = useRelacionados(filtro.relacionado!)
-  if (estado.fase === 'erro') {
-    return <input type="text" id={`filtro-${filtro.chave}`} value={valor} placeholder="Id (UUID)" onChange={(e) => onMudar(e.target.value.trim())} />
-  }
-  const opcoes = estado.fase === 'ok' ? estado.opcoes : []
   return (
-    <select id={`filtro-${filtro.chave}`} value={valor} onChange={(e) => onMudar(e.target.value)} disabled={estado.fase === 'carregando'}>
-      <option value="">{estado.fase === 'carregando' ? 'Carregando…' : 'Todos'}</option>
-      {opcoes.map((o) => (
-        <option key={o.valor} value={o.valor}>
-          {o.rotulo}
-        </option>
-      ))}
-    </select>
+    <SeletorRelacionado
+      id={`filtro-${filtro.chave}`}
+      relacionado={RELACIONADOS_DE_FILTRO[filtro.relacionado!]}
+      valor={valor}
+      onMudar={onMudar}
+      onMudarTexto={(v) => onMudar(v.trim())}
+      rotuloVazio="Todos"
+    />
   )
 }
 

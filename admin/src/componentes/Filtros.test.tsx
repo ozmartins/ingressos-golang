@@ -34,8 +34,13 @@ describe('Filtros', () => {
 
   it('salas: filtro de cinema é populado pela listagem de cinemas', async () => {
     const fn = fakeFetch(() => respostaJson(200, { itens: [{ id: 'c1', nome: 'Cine UFSC' }] })).fn
-    montar('salas', '', vi.fn(), fn)
-    await waitFor(() => expect(screen.getByRole('option', { name: 'Cine UFSC' })).toBeInTheDocument())
+    const u = userEvent.setup()
+    const onMudar = montar('salas', '', vi.fn(), fn)
+    const cinema = screen.getByLabelText('Cinema')
+    await waitFor(() => expect(cinema).toBeEnabled())
+    await u.click(cinema)
+    await u.click(await screen.findByRole('option', { name: 'Cine UFSC' }))
+    expect(onMudar).toHaveBeenCalledWith('cinema_id', 'c1')
   })
 
   it('sessões: tem filtro de data', () => {

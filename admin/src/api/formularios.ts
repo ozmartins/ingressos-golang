@@ -6,6 +6,8 @@ interface Base {
   obrigatorio: boolean
   /** Valor padrão aplicado pelo serviço; só é exibido na pergunta. */
   valorPadrao?: string
+  /** Só ajuda a preencher outro campo (cascata); é validado, mas não vai no corpo. */
+  local?: boolean
 }
 
 export type CampoDef =
@@ -189,7 +191,7 @@ const TIPO_TELA: CampoDef = {
 const NUMERO_SALA: CampoDef = { tipo: 'inteiro', chave: 'numero', rotulo: 'Número da sala', obrigatorio: true, minimo: 1 }
 
 const SALA_CRIAR: CampoDef[] = [
-  { tipo: 'uuid', chave: 'cinema_id', rotulo: 'Id do cinema', obrigatorio: true },
+  { tipo: 'uuid', chave: 'cinema_id', rotulo: 'Cinema', obrigatorio: true },
   NUMERO_SALA,
   TIPO_TELA,
   { tipo: 'fileiras', chave: 'fileiras', rotulo: 'Fileiras', obrigatorio: true },
@@ -210,10 +212,11 @@ const SESSAO_COMUM: CampoDef[] = [
     opcoes: ['AGENDADA', 'EM_ANDAMENTO', 'FINALIZADA', 'CANCELADA'],
   },
 ]
-const FILME_ID: CampoDef = { tipo: 'uuid', chave: 'filme_id', rotulo: 'Id do filme', obrigatorio: true }
+const FILME_ID: CampoDef = { tipo: 'uuid', chave: 'filme_id', rotulo: 'Filme', obrigatorio: true }
 const SESSAO_CRIAR: CampoDef[] = [
   FILME_ID,
-  { tipo: 'uuid', chave: 'sala_id', rotulo: 'Id da sala', obrigatorio: true },
+  { tipo: 'uuid', chave: 'cinema_id', rotulo: 'Cinema', obrigatorio: true, local: true },
+  { tipo: 'uuid', chave: 'sala_id', rotulo: 'Sala', obrigatorio: true },
   ...SESSAO_COMUM,
 ]
 const SESSAO_ATUALIZAR: CampoDef[] = [FILME_ID, ...SESSAO_COMUM]

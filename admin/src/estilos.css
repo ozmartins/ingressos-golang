@@ -673,3 +673,88 @@ dialog.dialogo::backdrop {
     flex-direction: column;
   }
 }
+
+/* Lista de escolha com rolagem infinita (SeletorRelacionado). */
+.seletor {
+  position: relative;
+  min-width: 0;
+}
+
+.seletor__botao {
+  font: inherit;
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 32px 8px 10px;
+  border: 1px solid #b7c0d0;
+  border-radius: 6px;
+  background: #fff;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  position: relative;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.seletor__botao::after {
+  content: '';
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  margin-top: -3px;
+  border: 5px solid transparent;
+  border-top-color: var(--cor-texto-suave);
+}
+
+.seletor__botao:disabled {
+  background: #f3f5f9;
+  cursor: default;
+  color: var(--cor-texto-suave);
+}
+
+.seletor__botao[aria-invalid='true'] {
+  border-color: var(--cor-perigo);
+  background: #fff8f7;
+}
+
+.seletor__vazio {
+  color: var(--cor-texto-suave);
+}
+
+.seletor__lista {
+  position: absolute;
+  z-index: 20;
+  left: 0;
+  right: 0;
+  top: calc(100% + 4px);
+  max-height: 280px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-borda);
+  border-radius: 6px;
+  box-shadow: 0 8px 24px rgb(15 23 42 / 0.15);
+  min-width: 220px;
+}
+
+.seletor__opcao {
+  padding: 6px 10px;
+  cursor: pointer;
+}
+
+.seletor__opcao--ativa {
+  background: #e8eefb;
+}
+
+.seletor__opcao[aria-selected='true'] {
+  font-weight: 600;
+}
+
+.seletor__status {
+  padding: 6px 10px;
+  color: var(--cor-texto-suave);
+  font-size: 0.85rem;
+}

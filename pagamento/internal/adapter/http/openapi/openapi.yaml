@@ -135,8 +135,9 @@ paths:
               schema: { $ref: "#/components/schemas/Erro" }
         "409":
           description: |
-            A forma já havia sido escolhida, ou o prazo da reserva venceu e ela
-            foi cancelada. O `type` do corpo distingue os dois.
+            A forma já havia sido escolhida, o prazo da reserva venceu e ela
+            foi cancelada, ou a sessão da reserva foi cancelada
+            (`sessao-cancelada`). O `type` do corpo distingue os três.
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Erro" }
@@ -205,7 +206,9 @@ components:
         reserva_id:     { type: string, format: uuid }
         status:
           type: string
-          enum: [AGUARDANDO_FORMA, PROCESSANDO, PAGO, RECUSADO, CANCELADO, PENDENTE_VERIFICACAO]
+          enum: [AGUARDANDO_FORMA, PROCESSANDO, PAGO, RECUSADO, CANCELADO, PENDENTE_VERIFICACAO, ESTORNADO]
+          description: |
+            `ESTORNADO`: o pagamento foi devolvido porque a sessão foi cancelada.
         valor_total:    { type: number, format: double, exclusiveMinimum: 0 }
         forma_pagamento:
           type: string

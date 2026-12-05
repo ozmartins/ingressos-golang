@@ -77,6 +77,7 @@ func TestEnumDeStatusBateComODominio(t *testing.T) {
 	doDominio := []string{
 		string(transacao.AguardandoForma), string(transacao.Processando), string(transacao.Pago),
 		string(transacao.Recusado), string(transacao.Cancelado), string(transacao.PendenteVerificacao),
+		string(transacao.Estornado),
 	}
 	sort.Strings(doDominio)
 

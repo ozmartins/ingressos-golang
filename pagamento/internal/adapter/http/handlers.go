@@ -30,6 +30,7 @@ const (
 	CodFormaDesconhecida  = "forma-pagamento-desconhecida"
 	CodFormaJaEscolhida   = "forma-pagamento-ja-escolhida"
 	CodReservaExpirada    = "reserva-expirada"
+	CodSessaoCancelada    = "sessao-cancelada"
 	CodMuitasRequisicoes  = "muitas-requisicoes"
 	CodErroInterno        = "erro-interno"
 )
@@ -187,6 +188,10 @@ func (a *API) escolherForma(w http.ResponseWriter, r *http.Request) {
 	case errors.Is(err, transacao.ErrTransicaoInvalida):
 		responderErro(w, http.StatusConflict, CodFormaJaEscolhida,
 			"esta reserva não aceita mais escolha de forma de pagamento")
+
+	case errors.Is(err, transacao.ErrSessaoCancelada):
+		responderErro(w, http.StatusConflict, CodSessaoCancelada,
+			"a sessão desta reserva foi cancelada e ela não pode mais ser paga")
 
 	case errors.Is(err, transacao.ErrReservaExpirada):
 		responderErro(w, http.StatusConflict, CodReservaExpirada,

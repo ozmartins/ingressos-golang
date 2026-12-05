@@ -88,6 +88,15 @@ func (uc RegistrarIntencao) Executar(ctx context.Context, i Intencao) (Desfecho,
 	return Confirmar, nil
 }
 
+// ExecutarCorpo decodifica o anúncio de reserva.criada e o registra.
+func (uc RegistrarIntencao) ExecutarCorpo(ctx context.Context, corpo []byte) (Desfecho, error) {
+	var i Intencao
+	if err := json.Unmarshal(corpo, &i); err != nil {
+		return Quarentena, errors.Join(ErrIntencaoInvalida, err)
+	}
+	return uc.Executar(ctx, i)
+}
+
 type EscolherForma struct {
 	Repo    Repositorio
 	Relogio Relogio
@@ -100,6 +109,15 @@ func (uc EscolherForma) Executar(ctx context.Context, reservaID, usuarioID strin
 	}
 	if t.UsuarioID != usuarioID {
 		return transacao.Transacao{}, shared.NaoEncontrado("transacao", reservaID)
+	}
+	if t.SessaoID != "" {
+		cancelada, err := uc.Repo.SessaoCancelada(ctx, t.SessaoID)
+		if err != nil {
+			return transacao.Transacao{}, err
+		}
+		if cancelada {
+			return transacao.Transacao{}, transacao.ErrSessaoCancelada
+		}
 	}
 
 	if err := t.EscolherForma(forma, uc.Relogio.Agora()); err != nil {

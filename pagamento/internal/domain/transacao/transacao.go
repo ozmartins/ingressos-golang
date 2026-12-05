@@ -45,6 +45,7 @@ var (
 	ErrReservaExpirada   = errors.New("transacao: prazo da reserva vencido")
 	ErrFormaDesconhecida = errors.New("transacao: forma de pagamento desconhecida")
 	ErrAnuncioInvalido   = errors.New("transacao: estado não é anunciável")
+	ErrSessaoCancelada   = errors.New("transacao: a sessão da reserva foi cancelada")
 )
 
 type Transacao struct {

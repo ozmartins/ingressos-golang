@@ -48,8 +48,13 @@ func (r repoStub) RegistrarEscolha(context.Context, transacao.Transacao) error {
 
 type repoEscolha struct {
 	repoStub
-	t   transacao.Transacao
-	err error
+	t               transacao.Transacao
+	err             error
+	sessaoCancelada bool
+}
+
+func (r *repoEscolha) SessaoCancelada(context.Context, string) (bool, error) {
+	return r.sessaoCancelada, nil
 }
 
 func (r *repoEscolha) BuscarPorReserva(context.Context, string) (transacao.Transacao, error) {
@@ -223,6 +228,11 @@ func TestEscolhaDaFormaRecusaCadaCategoriaDeErro(t *testing.T) {
 			repo: &repoEscolha{t: vencida}, bearer: token(t, dona, nil),
 			corpo: `{"forma_pagamento":"PIX"}`, status: http.StatusConflict,
 			codigo: CodReservaExpirada,
+		},
+		"sessão cancelada": {
+			repo: &repoEscolha{t: daSessao(aguardandoForma(reserva)), sessaoCancelada: true}, bearer: token(t, dona, nil),
+			corpo: `{"forma_pagamento":"PIX"}`, status: http.StatusConflict,
+			codigo: CodSessaoCancelada,
 		},
 		"armazenamento indisponível": {
 			repo: &repoEscolha{err: fmt.Errorf("%w: banco fora do ar", shared.ErrBancoIndisponivel)}, bearer: token(t, dona, nil),
@@ -465,3 +475,8 @@ func (r repoStub) ReivindicarEstorno(context.Context, string, time.Time) (bool, 
 }
 func (r repoStub) LiberarEstorno(context.Context, string, time.Time) error    { return nil }
 func (r repoStub) ConcluirEstorno(context.Context, transacao.Transacao) error { return nil }
+
+func daSessao(t transacao.Transacao) transacao.Transacao {
+	t.SessaoID = "s1"
+	return t
+}

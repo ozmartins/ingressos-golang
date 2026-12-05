@@ -121,7 +121,7 @@ func TestMensagemNaQuarentenaPreservaOCorpo(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer canal.Close()
+	defer func() { _ = canal.Close() }()
 	msg, ok, err := canal.Get(filaDLQ, true)
 	if err != nil || !ok {
 		t.Fatalf("nada na quarentena: ok=%v err=%v", ok, err)

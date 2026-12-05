@@ -241,12 +241,12 @@ func (a *ambiente) escolherFormasPendentes(ctx context.Context) {
 	for linhas.Next() {
 		var p pendente
 		if err := linhas.Scan(&p.reserva, &p.usuario); err != nil {
-			linhas.Close()
+			_ = linhas.Close()
 			return
 		}
 		pendentes = append(pendentes, p)
 	}
-	linhas.Close()
+	_ = linhas.Close()
 
 	escolher := usecase.EscolherForma{Repo: a.Repo, Relogio: relogioReal{}}
 	for _, p := range pendentes {
@@ -278,7 +278,7 @@ func (a *ambiente) contarFila(t *testing.T, nome string) int {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer canal.Close()
+	defer func() { _ = canal.Close() }()
 	q, err := canal.QueueDeclarePassive(nome, true, false, false, false, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -292,7 +292,7 @@ func (a *ambiente) fatosEspiados(t *testing.T) []map[string]any {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer canal.Close()
+	defer func() { _ = canal.Close() }()
 
 	var fatos []map[string]any
 	for {

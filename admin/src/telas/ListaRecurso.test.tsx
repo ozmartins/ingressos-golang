@@ -34,6 +34,16 @@ describe('ListaRecurso', () => {
     expect(screen.getByRole('button', { name: 'Remover' })).toBeInTheDocument()
   })
 
+  it('o botão de criar concorda com o gênero do recurso (Nova sala, Nova sessão)', async () => {
+    const vazia = { itens: [], pagina: { pagina: 1, tamanho: 20, total: 0, tem_proxima: false } }
+    const { fn } = fetchRoteado(() => respostaJson(200, vazia))
+    const { unmount } = montarRotas(rotas, { fetchFn: fn, rota: '/salas', autenticada: true })
+    expect((await screen.findAllByRole('link', { name: 'Nova sala' })).length).toBeGreaterThan(0)
+    unmount()
+    montarRotas(rotas, { fetchFn: fn, rota: '/sessoes', autenticada: true })
+    expect((await screen.findAllByRole('link', { name: 'Nova sessão' })).length).toBeGreaterThan(0)
+  })
+
   it('lista vazia mostra mensagem (e ação de criar se autenticada)', async () => {
     const { fn } = fetchRoteado(() => respostaJson(200, { itens: [], pagina: { pagina: 1, tamanho: 20, total: 0, tem_proxima: false } }))
     montarRotas(rotas, { fetchFn: fn, rota: '/cinemas', autenticada: true })

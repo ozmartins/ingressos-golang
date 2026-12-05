@@ -46,7 +46,7 @@ export function ListaRecurso() {
 
   const novo = autenticada && (
     <Link className="botao botao--primario" to={`${recurso.rota}/novo`}>
-      Novo {recurso.rotuloSingular}
+      {recurso.artigo === 'a' ? 'Nova' : 'Novo'} {recurso.rotuloSingular}
     </Link>
   )
 

@@ -2,7 +2,9 @@
 
 Processa de forma assíncrona as cobranças do sistema de cinema. Consome o fato
 `reserva.criada`, cobra por trás de uma porta de adquirente e anuncia o desfecho
-em `pagamento.sucesso` ou `pagamento.falhou`. Expõe duas operações síncronas: a
+em `pagamento.sucesso` ou `pagamento.falhou`. Consome também `sessao.cancelada`:
+cancela as transações que esperam a forma e estorna as pagas (`ESTORNADO`,
+anunciado em `pagamento.estornado`). Expõe duas operações síncronas: a
 escolha da forma de pagamento de uma reserva e a consulta do andamento dela.
 
 ## Reserva e cobrança são separadas
@@ -67,6 +69,7 @@ malformada impede o processo de subir.
 | `HTTP_PORT` | não | `8080` | porta da API |
 | `AMQP_EXCHANGE` | não | `cinema.eventos` | exchange do barramento |
 | `AMQP_FILA_RESERVA_CRIADA` | não | `pagamento.reserva-criada` | fila consumida |
+| `AMQP_FILA_SESSAO_CANCELADA` | não | `pagamento.sessao-cancelada` | fila de `sessao.cancelada` |
 | `AMQP_PREFETCH` | não | `10` | teto de cobranças simultâneas |
 | `AMQP_LIMITE_ENTREGAS` | não | `3` | tentativas antes da quarentena |
 | `ADQUIRENTE_TIMEOUT` | não | `10s` | prazo de resposta do adquirente |

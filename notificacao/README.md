@@ -4,14 +4,16 @@ Emite os ingressos digitais da plataforma de cinema a partir de pagamentos
 confirmados, avisa a pessoa e disponibiliza o bilhete para o aplicativo do
 cliente e para a portaria da sala.
 
-É a ponta da cadeia: consome `pagamento.sucesso` do RabbitMQ e **não publica
-evento nenhum**.
+É a ponta da cadeia: consome `pagamento.sucesso`, `sessao.cancelada` e
+`pagamento.estornado` do RabbitMQ e **não publica evento nenhum**.
 
 ## O que faz
 
 | Operação | Como | Quem usa |
 |---|---|---|
 | Emitir ingresso | consumo de `pagamento.sucesso` | assíncrono, ninguém espera |
+| Cancelar ingressos da sessão | consumo de `sessao.cancelada` | assíncrono; avisa cada dono |
+| Registrar estorno | consumo de `pagamento.estornado` | assíncrono; ingresso fica `CANCELADO`, aviso de estorno |
 | Listar meus ingressos | `GET /api/v1/ingressos/meus-ingressos` | aplicativo do cliente (JWT) |
 | Validar na entrada | `POST /api/v1/ingressos/validar` | catraca da portaria (JWT do client `portaria-svc`, papel `portaria-validar`) |
 
@@ -60,6 +62,8 @@ erro de largada — não cai silenciosamente no padrão.
 | `AMQP_EXCHANGE` | `cinema.eventos` |
 | `AMQP_EXCHANGE_DLX` | `cinema.eventos.dlx` |
 | `AMQP_FILA_PAGAMENTO_SUCESSO` | `notificacao.pagamento-sucesso` |
+| `AMQP_FILA_SESSAO_CANCELADA` | `notificacao.sessao-cancelada` |
+| `AMQP_FILA_PAGAMENTO_ESTORNADO` | `notificacao.pagamento-estornado` |
 | `AMQP_PREFETCH` | `10` |
 | `AMQP_LIMITE_ENTREGAS` | `3` (tentativas, não reentregas) |
 | `NOTIFICADOR_MODO` | `enviar` (`falhar` exercita o caminho de erro) |

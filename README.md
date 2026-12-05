@@ -14,7 +14,8 @@ PostgreSQL, Redis, RabbitMQ e Keycloak, orquestrados por um único
 | [`notificacao/`](notificacao/README.md) | Emite o ingresso digital e valida na portaria | REST (JWT de pessoa e JWT do dispositivo de portaria), consumidor AMQP |
 
 O fluxo assíncrono é `reserva.criada` → `pagamento.sucesso` / `pagamento.falhou`
-→ emissão do ingresso.
+→ emissão do ingresso. Se a sessão é cancelada (`sessao.cancelada`), os ingressos
+dela são cancelados e os pagamentos estornados (`pagamento.estornado`).
 
 ## Papel de cada componente e como se comunicam
 
@@ -61,8 +62,8 @@ Há três estilos de comunicação, escolhidos por finalidade:
   **públicas**; `POST/PUT/DELETE` exigem JWT do Keycloak.
 - **Publica** (via caixa de saída transacional): `sessao.criada` (com o layout de
   poltronas da sala), `sessao.alterada` e `sessao.cancelada` (sessão removida).
-  Hoje só `estoque` consome `criada` e `cancelada`; `sessao.alterada` não tem
-  consumidor.
+  `estoque` consome `criada` e `cancelada`; `pagamento` e `notificacao` também
+  consomem `cancelada`; `sessao.alterada` não tem consumidor.
 - **Para quê:** separar o cadastro (muda pouco, lido muito) da venda. Publicar o
   layout no evento evita que o `estoque` precise consultar o catálogo para montar
   o mapa de assentos.
@@ -90,6 +91,11 @@ Há três estilos de comunicação, escolhidos por finalidade:
 ### `pagamento` — cobrar a reserva
 
 - **Papel:** transforma uma reserva em uma cobrança e anuncia o resultado.
+- **Consome** `sessao.cancelada`: guarda a sessão como cancelada e cancela as
+  transações dela ainda em `AGUARDANDO_FORMA`; escolher a forma depois disso
+  responde 409 `sessao-cancelada`. A varredura **estorna** toda transação `PAGO`
+  de sessão cancelada (inclusive a aprovada depois do cancelamento), passando-a a
+  `ESTORNADO`.
 - **Consome** `reserva.criada`: cria a transação em `AGUARDANDO_FORMA`, com valor,
   dono (`usuario_id`) e prazo igual ao da reserva. Guarda também a sessão e as
   poltronas, que não entram na cobrança: só seguem no `pagamento.sucesso`.
@@ -99,7 +105,8 @@ Há três estilos de comunicação, escolhidos por finalidade:
   varredura aciona o adquirente, que hoje é **simulado** (centavos `.13` recusa,
   `.66` saldo insuficiente, `.99` trava, demais aprovam).
 - **Publica:** `pagamento.sucesso` (com `sessao_id` e `poltronas_ids` da reserva)
-  ou `pagamento.falhou` (inclusive por reserva expirada antes da cobrança).
+  ou `pagamento.falhou` (inclusive por reserva expirada antes da cobrança ou
+  sessão cancelada antes da escolha), e `pagamento.estornado` a cada estorno.
 - **Para quê:** isolar o meio de pagamento (instável por natureza) do estoque; a
   reserva já segurou o assento, então a cobrança pode ser lenta, repetida ou falhar
   sem afetar a venda de outras sessões.
@@ -110,6 +117,11 @@ Há três estilos de comunicação, escolhidos por finalidade:
 - **Consome** `pagamento.sucesso`: cria o ingresso (código assinado por HMAC com
   `INGRESSO_QR_SEGREDO`; idempotente por reserva), guardando a sessão e as
   poltronas compradas e o valor pago, e dispara o aviso ao comprador (canal e-mail, hoje simulado).
+  Se a sessão já foi cancelada, o ingresso nasce `CANCELADO`.
+- **Consome** `sessao.cancelada`: cancela os ingressos `VALIDO` da sessão e avisa
+  cada dono; e `pagamento.estornado`: deixa o ingresso da reserva `CANCELADO`
+  (criando-o já cancelado se o estorno chegar antes do `sucesso`) e avisa do estorno.
+  Ingresso `UTILIZADO` não muda. A portaria recusa ingresso cancelado.
 - **REST:** `GET /api/v1/ingressos/meus-ingressos` (JWT do comprador, filtro por
   status; cada ingresso traz `sessao_id`, `poltronas` e `valor_total`) e
   `POST /api/v1/ingressos/validar` (exige o papel `portaria-validar`: o usuário
@@ -133,6 +145,10 @@ Diagrama de raias com os papéis, os serviços e os eventos de cada passo: [`doc
 6. `estoque` confirma ou libera os assentos; em `sucesso`, `notificacao` emite o
    ingresso, consultável em `meus-ingressos` e validado na portaria.
 7. Sem pagamento em 10 min, o `estoque` expira a reserva por conta própria.
+8. Se o catálogo cancela a sessão (`sessao.cancelada`): o `estoque` cancela as
+   reservas pendentes, a `notificacao` cancela os ingressos e o `pagamento`
+   estorna os pagamentos (`pagamento.estornado`, que a `notificacao` usa para
+   avisar do estorno).
 
 ### Garantias de entrega das mensagens
 

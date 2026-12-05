@@ -100,7 +100,7 @@ export interface Problem {
 
 export type FormaPagamento = 'PIX' | 'CARTAO_CREDITO'
 
-export type StatusPagamento = 'AGUARDANDO_FORMA' | 'PROCESSANDO' | 'PAGO' | 'RECUSADO' | 'CANCELADO' | 'PENDENTE_VERIFICACAO'
+export type StatusPagamento = 'AGUARDANDO_FORMA' | 'PROCESSANDO' | 'PAGO' | 'RECUSADO' | 'CANCELADO' | 'PENDENTE_VERIFICACAO' | 'ESTORNADO'
 
 /** Transação de pagamento de uma reserva, como o serviço de pagamento a devolve. */
 export interface Pagamento {

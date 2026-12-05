@@ -2,7 +2,7 @@ import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { NaoAutenticado } from '../api/http'
-import { ReservaExpirada } from '../api/pagamento'
+import { ReservaExpirada, SessaoCancelada } from '../api/pagamento'
 import type { Ingresso, StatusPagamento } from '../api/tipos'
 import type { Sessao } from '../dominio/keycloak'
 import { codigoPedido, type IngressoPdf } from '../dominio/ingressoPdf'
@@ -226,6 +226,38 @@ describe('PaginaPagamento — pagar', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Pagar' }))
     await avancar(2000)
     expect(screen.getByRole('heading', { name: 'Reserva expirada' })).toBeInTheDocument()
+  })
+
+  it('409 sessão cancelada: explica e oferece voltar', async () => {
+    salvarReserva(reserva)
+    renderizar(login, undefined, undefined, servicosCom(new SessaoCancelada()))
+    await preencher()
+    await userEvent.click(screen.getByRole('button', { name: 'Pagar' }))
+    await avancar(2000)
+    expect(screen.getByRole('heading', { name: 'Sessão cancelada' })).toBeInTheDocument()
+    expect(screen.getByText('Esta sessão foi cancelada.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Voltar à página inicial' })).toHaveAttribute('href', '/')
+    expect(lerReserva('c1', 'f1', null)).toBeNull()
+  })
+
+  it('ESTORNADO: avisa que o valor foi estornado', async () => {
+    salvarReserva(reserva)
+    renderizar(login, undefined, undefined, servicosCom('ESTORNADO'))
+    await preencher()
+    await userEvent.click(screen.getByRole('button', { name: 'Pagar' }))
+    await avancar(2000)
+    expect(screen.getByRole('heading', { name: 'Sessão cancelada' })).toBeInTheDocument()
+    expect(screen.getByText('Esta sessão foi cancelada e o valor foi estornado.')).toBeInTheDocument()
+  })
+
+  it('aprovado, mas o ingresso veio CANCELADO: avisa do estorno e não mostra o código', async () => {
+    salvarReserva(reserva)
+    renderizar(login, undefined, undefined, servicosCom('PAGO', { ...ingresso, status: 'CANCELADO' }))
+    await preencher()
+    await userEvent.click(screen.getByRole('button', { name: 'Pagar' }))
+    await avancar(4000)
+    expect(screen.getByText('Esta sessão foi cancelada e o valor foi estornado.')).toBeInTheDocument()
+    expect(screen.queryByText(CODIGO)).not.toBeInTheDocument()
   })
 
   it.each([

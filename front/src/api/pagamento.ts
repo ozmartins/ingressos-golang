@@ -13,6 +13,14 @@ export class ReservaExpirada extends Error {
   }
 }
 
+/** A sessão da reserva foi cancelada: não há mais o que pagar. */
+export class SessaoCancelada extends Error {
+  constructor() {
+    super('A sessão foi cancelada.')
+    this.name = 'SessaoCancelada'
+  }
+}
+
 export class ErroPagamento extends Error {
   readonly status: number
   constructor(status: number) {
@@ -72,16 +80,19 @@ export async function escolherForma(reservaId: string, forma: FormaPagamento, to
       throw new NaoAutenticado()
     case 404:
       return 'sem-transacao'
-    case 409:
-      if ((await codigoDoProblema(resposta)) === 'reserva-expirada') throw new ReservaExpirada()
+    case 409: {
+      const codigo = await codigoDoProblema(resposta)
+      if (codigo === 'reserva-expirada') throw new ReservaExpirada()
+      if (codigo === 'sessao-cancelada') throw new SessaoCancelada()
       return 'ja-escolhida'
+    }
     default:
       throw new ErroPagamento(resposta.status)
   }
 }
 
 /** Estados em que a transação não muda mais sem intervenção (ou nunca mais). */
-const FINAIS: ReadonlySet<StatusPagamento> = new Set(['PAGO', 'RECUSADO', 'CANCELADO', 'PENDENTE_VERIFICACAO'])
+const FINAIS: ReadonlySet<StatusPagamento> = new Set(['PAGO', 'RECUSADO', 'CANCELADO', 'PENDENTE_VERIFICACAO', 'ESTORNADO'])
 
 /** Falhas passageiras: vale tentar de novo na próxima volta. */
 const passageira = (erro: unknown) => erro instanceof ErroPagamento && (erro.status === 429 || erro.status === 503)

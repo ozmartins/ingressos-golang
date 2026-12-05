@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { NaoAutenticado } from '../api/http'
 import { aguardarIngresso } from '../api/notificacao'
-import { pagarReserva, ReservaExpirada } from '../api/pagamento'
+import { pagarReserva, ReservaExpirada, SessaoCancelada } from '../api/pagamento'
 import type { FormaPagamento, Ingresso, StatusPagamento } from '../api/tipos'
 import { montarIngressos, type IngressoPdf } from '../dominio/ingressoPdf'
 import { idDoUsuario, limparSessao, type Sessao } from '../dominio/keycloak'
@@ -50,6 +50,8 @@ type Estado =
   | { fase: 'cancelado' }
   /** O adquirente não confirmou nem recusou a tempo. */
   | { fase: 'verificacao' }
+  /** A sessão foi cancelada; `estornado` quando o pagamento já tinha sido feito e foi devolvido. */
+  | { fase: 'sessao-cancelada'; estornado: boolean }
   /** Ainda processando depois de esperar o máximo; dá para consultar de novo. */
   | { fase: 'demorado' }
   | { fase: 'erro' }
@@ -131,6 +133,10 @@ export function PaginaPagamento({ cinemaId, filmeId, sessao, irParaLogin: ir = i
     setEstado({ fase: 'aprovado', ingresso: { estado: 'aguardando' } })
     try {
       const ingresso = await s.aguardarIngresso(r.reservaId, token, sinal)
+      if (ingresso?.status === 'CANCELADO') {
+        setEstado({ fase: 'sessao-cancelada', estornado: true })
+        return
+      }
       setEstado({ fase: 'aprovado', ingresso: ingresso ? { estado: 'emitido', ingresso } : { estado: 'atrasado' } })
     } catch (erro) {
       if (abortado(erro)) return
@@ -165,12 +171,19 @@ export function PaginaPagamento({ cinemaId, filmeId, sessao, irParaLogin: ir = i
           limparReserva()
           setEstado({ fase: 'verificacao' })
           break
+        case 'ESTORNADO':
+          limparReserva()
+          setEstado({ fase: 'sessao-cancelada', estornado: true })
+          break
         default:
           setEstado({ fase: 'demorado' })
       }
     } catch (erro) {
       if (abortado(erro)) return
-      if (erro instanceof ReservaExpirada) {
+      if (erro instanceof SessaoCancelada) {
+        limparReserva()
+        setEstado({ fase: 'sessao-cancelada', estornado: false })
+      } else if (erro instanceof ReservaExpirada) {
         limparReserva()
         setRestante(0)
         setEstado({ fase: 'cancelado' })
@@ -264,6 +277,15 @@ export function PaginaPagamento({ cinemaId, filmeId, sessao, irParaLogin: ir = i
           <p>
             {link(CAMINHO_MEUS_INGRESSOS, 'Ver meus ingressos')} · {link('/', 'Voltar à página inicial')}
           </p>
+        </div>
+      )
+    }
+    if (estado.fase === 'sessao-cancelada') {
+      return (
+        <div className="estado estado-erro" role="alert">
+          <h2>Sessão cancelada</h2>
+          <p>{estado.estornado ? 'Esta sessão foi cancelada e o valor foi estornado.' : 'Esta sessão foi cancelada.'}</p>
+          <p>{link('/', 'Voltar à página inicial')}</p>
         </div>
       )
     }

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { NaoAutenticado } from './http'
-import { consultarPagamento, ErroPagamento, escolherForma, pagarReserva, ReservaExpirada } from './pagamento'
+import { consultarPagamento, ErroPagamento, escolherForma, pagarReserva, ReservaExpirada, SessaoCancelada } from './pagamento'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -56,6 +56,8 @@ describe('escolherForma', () => {
     expect(await escolherForma('r', 'PIX', 't')).toBe('ja-escolhida')
     vi.stubGlobal('fetch', () => resposta(409, problema('reserva-expirada', 409)))
     await expect(escolherForma('r', 'PIX', 't')).rejects.toBeInstanceOf(ReservaExpirada)
+    vi.stubGlobal('fetch', () => resposta(409, problema('sessao-cancelada', 409)))
+    await expect(escolherForma('r', 'PIX', 't')).rejects.toBeInstanceOf(SessaoCancelada)
     vi.stubGlobal('fetch', () => resposta(401))
     await expect(escolherForma('r', 'PIX', 't')).rejects.toBeInstanceOf(NaoAutenticado)
   })
@@ -116,5 +118,16 @@ describe('pagarReserva', () => {
     const promessa = pagarReserva('r1', 'PIX', 't', { intervaloMs: 50, sinal: c.signal })
     c.abort()
     await expect(promessa).rejects.toMatchObject({ name: 'AbortError' })
+  })
+})
+
+describe('pagarReserva — estorno', () => {
+  it('ESTORNADO é final: para de acompanhar', async () => {
+    const fetch = vi.fn((_u: string, init?: RequestInit) =>
+      init?.method === 'POST' ? resposta(202, pagamento('PROCESSANDO')) : resposta(200, pagamento('ESTORNADO')),
+    )
+    vi.stubGlobal('fetch', fetch)
+    expect(await pagarReserva('r1', 'PIX', 't', { intervaloMs: 1, tentativasMax: 5 })).toBe('ESTORNADO')
+    expect(fetch).toHaveBeenCalledTimes(2)
   })
 })

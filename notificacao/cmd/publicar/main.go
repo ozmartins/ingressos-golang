@@ -19,24 +19,35 @@ func main() {
 		usuario   = flag.String("usuario", "", "identificador da pessoa")
 		transacao = flag.String("transacao", "", "identificador da transação (opcional)")
 		cru       = flag.String("cru", "", "payload cru, para exercitar anúncio malformado")
+		chave     = flag.String("chave", "pagamento.sucesso", "routing key (pagamento.sucesso, pagamento.estornado ou sessao.cancelada)")
+		sessao    = flag.String("sessao", "", "sessão (para sessao.cancelada)")
 	)
 	flag.Parse()
 
-	corpo, err := montar(*reserva, *usuario, *transacao, *cru)
+	corpo, err := montar(*chave, *reserva, *usuario, *transacao, *sessao, *cru)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(2)
 	}
-	if err := publicar(*url, *exchange, corpo); err != nil {
+	if err := publicar(*url, *exchange, *chave, corpo); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
-	fmt.Printf("publicado em %s com a chave pagamento.sucesso: %s\n", *exchange, corpo)
+	fmt.Printf("publicado em %s com a chave %s: %s\n", *exchange, *chave, corpo)
 }
 
-func montar(reserva, usuario, transacao, cru string) ([]byte, error) {
+func montar(chave, reserva, usuario, transacao, sessao, cru string) ([]byte, error) {
 	if cru != "" {
 		return []byte(cru), nil
+	}
+	agora := time.Now().UTC().Format(time.RFC3339)
+	if chave == "sessao.cancelada" {
+		if sessao == "" {
+			return nil, fmt.Errorf("informe -sessao")
+		}
+		return json.Marshal(map[string]any{
+			"evento": "SESSAO_CANCELADA", "versao": 1, "ocorrido_em": agora, "sessao_id": sessao,
+		})
 	}
 	if reserva == "" || usuario == "" {
 		return nil, fmt.Errorf("informe -reserva e -usuario, ou -cru com o payload")
@@ -44,7 +55,13 @@ func montar(reserva, usuario, transacao, cru string) ([]byte, error) {
 	if transacao == "" {
 		transacao = "e402a129-8812-4211-b123-000129381293"
 	}
-	agora := time.Now().UTC().Format(time.RFC3339)
+	if chave == "pagamento.estornado" {
+		return json.Marshal(map[string]any{
+			"evento": "PAGAMENTO_ESTORNADO", "versao": 1, "ocorrido_em": agora,
+			"transacao_id": transacao, "reserva_id": reserva, "usuario_id": usuario,
+			"valor_total": 84.00, "estornado_em": agora, "motivo": "SESSAO_CANCELADA",
+		})
+	}
 	return json.Marshal(map[string]any{
 		"evento": "PAGAMENTO_SUCESSO", "versao": 1, "ocorrido_em": agora,
 		"transacao_id": transacao, "reserva_id": reserva, "usuario_id": usuario,
@@ -52,7 +69,7 @@ func montar(reserva, usuario, transacao, cru string) ([]byte, error) {
 	})
 }
 
-func publicar(url, exchange string, corpo []byte) error {
+func publicar(url, exchange, chave string, corpo []byte) error {
 	conexao, err := amqp.Dial(url)
 	if err != nil {
 		return fmt.Errorf("conectar: %w", err)
@@ -71,7 +88,7 @@ func publicar(url, exchange string, corpo []byte) error {
 
 	ctx, cancelar := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancelar()
-	return canal.PublishWithContext(ctx, exchange, "pagamento.sucesso", false, false,
+	return canal.PublishWithContext(ctx, exchange, chave, false, false,
 		amqp.Publishing{ContentType: "application/json", Body: corpo, Timestamp: time.Now()})
 }
 

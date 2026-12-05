@@ -98,3 +98,17 @@ func TestValorNaoPositivoRecusado(t *testing.T) {
 		})
 	}
 }
+
+func TestFilasDeCancelamentoTemPadrao(t *testing.T) {
+	ambienteCompleto(t)
+	c, err := Carregar()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.AMQPFilaSessaoCancelada != "notificacao.sessao-cancelada" ||
+		c.AMQPFilaSessaoCanceladaDLQ != "notificacao.sessao-cancelada.dlq" ||
+		c.AMQPFilaPagamentoEstornado != "notificacao.pagamento-estornado" ||
+		c.AMQPFilaPagamentoEstornadoDLQ != "notificacao.pagamento-estornado.dlq" {
+		t.Errorf("filas inesperadas: %+v", c)
+	}
+}

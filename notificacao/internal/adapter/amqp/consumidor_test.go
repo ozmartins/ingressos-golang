@@ -167,9 +167,21 @@ func TestDesfechosDoConsumo(t *testing.T) {
 
 	t.Run("canal de aviso com erro → ack, não reprocessa", func(t *testing.T) {
 		c, _ := montar(t)
-		c.Caso.Notificador = notificadorFalso{falhar: true}
+		caso := c.Caso.(usecase.EmitirIngresso)
+		caso.Notificador = notificadorFalso{falhar: true}
+		c.Caso = caso
 		if g := c.Classificar(ctx, anuncioJSON()); g != Confirmar {
 			t.Errorf("gesto = %v, queria Confirmar: falha de aviso NÃO pode reprocessar", g)
 		}
 	})
+}
+
+func TestSessaoCanceladaSemSessaoVaiParaQuarentena(t *testing.T) {
+	c := &Consumidor{Caso: usecase.CancelarIngressosDaSessao{
+		Ingressos: &repoFalso{porRes: map[string]ingresso.Ingresso{}}, Avisos: avisosFalsos{},
+		Notificador: notificadorFalso{}, Relogio: relogioFixo{}, IDs: &idsFixos{},
+	}}
+	if g := c.Classificar(context.Background(), []byte(`{}`)); g != Quarentena {
+		t.Fatalf("gesto = %v, queria Quarentena", g)
+	}
 }

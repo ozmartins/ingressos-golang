@@ -34,6 +34,9 @@ const (
 	filaDLQ        = "notificacao.pagamento-sucesso.dlq"
 	segredoQR      = "segredo-de-teste-da-integracao"
 	limiteEntregas = 3
+
+	filaSessaoCancelada = "notificacao.sessao-cancelada"
+	filaEstornado       = "notificacao.pagamento-estornado"
 )
 
 type ambiente struct {
@@ -101,6 +104,17 @@ func subirAmbiente(t *testing.T) *ambiente {
 	}
 	if err := topo.Declarar(canal); err != nil {
 		t.Fatalf("declarar topologia: %v", err)
+	}
+
+	for fila, binding := range map[string]string{filaSessaoCancelada: "sessao.cancelada", filaEstornado: "pagamento.estornado"} {
+		outra := adaptamqp.Topologia{
+			Exchange: exchange, ExchangeDLX: exchangeDLX,
+			Fila: fila, FilaDLQ: fila + ".dlq",
+			Binding: binding, LimiteEntregas: limiteEntregas,
+		}
+		if err := outra.Declarar(canal); err != nil {
+			t.Fatalf("declarar topologia de %s: %v", fila, err)
+		}
 	}
 
 	assinador, err := codigo.NovoAssinador(segredoQR)

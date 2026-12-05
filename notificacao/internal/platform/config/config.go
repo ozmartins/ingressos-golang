@@ -13,11 +13,17 @@ type Config struct {
 
 	DatabaseURL string
 
-	AMQPURL            string
-	AMQPExchange       string
-	AMQPExchangeDLX    string
-	AMQPFila           string
-	AMQPFilaDLQ        string
+	AMQPURL         string
+	AMQPExchange    string
+	AMQPExchangeDLX string
+	AMQPFila        string
+	AMQPFilaDLQ     string
+
+	AMQPFilaSessaoCancelada       string
+	AMQPFilaSessaoCanceladaDLQ    string
+	AMQPFilaPagamentoEstornado    string
+	AMQPFilaPagamentoEstornadoDLQ string
+
 	AMQPPrefetch       int
 	AMQPLimiteEntregas int
 
@@ -51,6 +57,10 @@ func Carregar() (Config, error) {
 		AMQPFila:        comPadrao("AMQP_FILA_PAGAMENTO_SUCESSO", "notificacao.pagamento-sucesso"),
 	}
 	c.AMQPFilaDLQ = comPadrao("AMQP_FILA_PAGAMENTO_SUCESSO_DLQ", c.AMQPFila+".dlq")
+	c.AMQPFilaSessaoCancelada = comPadrao("AMQP_FILA_SESSAO_CANCELADA", "notificacao.sessao-cancelada")
+	c.AMQPFilaSessaoCanceladaDLQ = comPadrao("AMQP_FILA_SESSAO_CANCELADA_DLQ", c.AMQPFilaSessaoCancelada+".dlq")
+	c.AMQPFilaPagamentoEstornado = comPadrao("AMQP_FILA_PAGAMENTO_ESTORNADO", "notificacao.pagamento-estornado")
+	c.AMQPFilaPagamentoEstornadoDLQ = comPadrao("AMQP_FILA_PAGAMENTO_ESTORNADO_DLQ", c.AMQPFilaPagamentoEstornado+".dlq")
 
 	c.DatabaseURL = obrigatoria("DATABASE_URL", &f)
 	c.AMQPURL = obrigatoria("RABBITMQ_URL", &f)

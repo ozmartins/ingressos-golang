@@ -154,6 +154,15 @@ func uuidBemFormado(s string) bool {
 	return true
 }
 
+// ExecutarCorpo decodifica o anúncio de pagamento.sucesso e emite o ingresso.
+func (u EmitirIngresso) ExecutarCorpo(ctx context.Context, corpo []byte) (Desfecho, error) {
+	a, err := DecodificarAnuncio(corpo)
+	if err != nil {
+		return Quarentena, err
+	}
+	return u.Executar(ctx, a)
+}
+
 func DecodificarAnuncio(corpo []byte) (Anuncio, error) {
 	var a Anuncio
 	if err := json.Unmarshal(corpo, &a); err != nil {

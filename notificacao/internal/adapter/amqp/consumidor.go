@@ -31,11 +31,16 @@ func (g Gesto) String() string {
 	}
 }
 
+// Caso é o caso de uso de uma fila: decodifica o corpo e diz o desfecho.
+type Caso interface {
+	ExecutarCorpo(ctx context.Context, corpo []byte) (usecase.Desfecho, error)
+}
+
 type Consumidor struct {
 	Canal    *amqp.Channel
 	Fila     string
 	Prefetch int
-	Caso     usecase.EmitirIngresso
+	Caso     Caso
 
 	EsperaAntesDeDevolver time.Duration
 }
@@ -95,15 +100,9 @@ func (c *Consumidor) tratar(ctx context.Context, d amqp.Delivery) {
 }
 
 func (c *Consumidor) Classificar(ctx context.Context, corpo []byte) Gesto {
-	a, err := usecase.DecodificarAnuncio(corpo)
+	desfecho, err := c.Caso.ExecutarCorpo(ctx, corpo)
 	if err != nil {
-		slog.ErrorContext(ctx, "anúncio de pagamento inválido", "erro", err)
-		return Quarentena
-	}
-
-	desfecho, err := c.Caso.Executar(ctx, a)
-	if err != nil {
-		slog.ErrorContext(ctx, "falha ao emitir ingresso", "erro", err)
+		slog.ErrorContext(ctx, "falha ao tratar mensagem", "queue", c.Fila, "erro", err)
 	}
 	switch desfecho {
 	case usecase.Confirmar:

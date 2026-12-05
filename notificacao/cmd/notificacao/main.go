@@ -112,12 +112,26 @@ func executar() error {
 	if err := topologia.Declarar(canal); err != nil {
 		return err
 	}
+	for _, outra := range []adaptamqp.Topologia{
+		{Exchange: cfg.AMQPExchange, ExchangeDLX: cfg.AMQPExchangeDLX,
+			Fila: cfg.AMQPFilaSessaoCancelada, FilaDLQ: cfg.AMQPFilaSessaoCanceladaDLQ,
+			Binding: "sessao.cancelada", LimiteEntregas: cfg.AMQPLimiteEntregas},
+		{Exchange: cfg.AMQPExchange, ExchangeDLX: cfg.AMQPExchangeDLX,
+			Fila: cfg.AMQPFilaPagamentoEstornado, FilaDLQ: cfg.AMQPFilaPagamentoEstornadoDLQ,
+			Binding: "pagamento.estornado", LimiteEntregas: cfg.AMQPLimiteEntregas},
+	} {
+		if err := outra.Declarar(canal); err != nil {
+			return err
+		}
+	}
 
 	ingressos := postgres.Ingressos{DB: banco.DB()}
+	avisos := postgres.Avisos{DB: banco.DB()}
+	notificador := simulado.Notificador{Falhar: cfg.NotificadorModo == config.NotificarFalhar}
 	emitir := usecase.EmitirIngresso{
 		Ingressos:   ingressos,
-		Avisos:      postgres.Avisos{DB: banco.DB()},
-		Notificador: simulado.Notificador{Falhar: cfg.NotificadorModo == config.NotificarFalhar},
+		Avisos:      avisos,
+		Notificador: notificador,
 		PrazoAviso:  cfg.NotificadorTimeout,
 		Assinador:   assinador,
 		Relogio:     sistema.Relogio{},
@@ -151,23 +165,46 @@ func executar() error {
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 
-	consumidor := &adaptamqp.Consumidor{
+	// Cada consumidor tem o próprio canal: o prefetch (Qos) é por canal.
+	consumidores := []*adaptamqp.Consumidor{{
 		Canal: canal, Fila: cfg.AMQPFila, Prefetch: cfg.AMQPPrefetch,
 		Caso: emitir,
+	}}
+	for fila, caso := range map[string]adaptamqp.Caso{
+		cfg.AMQPFilaSessaoCancelada: usecase.CancelarIngressosDaSessao{
+			Ingressos: ingressos, Avisos: avisos, Notificador: notificador,
+			PrazoAviso: cfg.NotificadorTimeout, Relogio: sistema.Relogio{}, IDs: sistema.GeradorID{},
+		},
+		cfg.AMQPFilaPagamentoEstornado: usecase.RegistrarEstorno{
+			Ingressos: ingressos, Avisos: avisos, Notificador: notificador,
+			PrazoAviso: cfg.NotificadorTimeout, Assinador: assinador,
+			Relogio: sistema.Relogio{}, IDs: sistema.GeradorID{},
+		},
+	} {
+		canalFila, err := conexao.Channel()
+		if err != nil {
+			return fmt.Errorf("abrir canal: %w", err)
+		}
+		defer func() { _ = canalFila.Close() }()
+		consumidores = append(consumidores, &adaptamqp.Consumidor{
+			Canal: canalFila, Fila: fila, Prefetch: cfg.AMQPPrefetch, Caso: caso,
+		})
 	}
 
-	erros := make(chan error, 2)
+	erros := make(chan error, 1+len(consumidores))
 	slog.Info("notificacao no ar", "http", servidor.Addr, "metricas", obs.EnderecoMetricas())
 	go func() {
 		if err := servidor.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			erros <- fmt.Errorf("servidor http: %w", err)
 		}
 	}()
-	go func() {
-		if err := consumidor.Consumir(ctx); err != nil && !errors.Is(err, context.Canceled) {
-			erros <- fmt.Errorf("consumidor amqp: %w", err)
-		}
-	}()
+	for _, consumidor := range consumidores {
+		go func() {
+			if err := consumidor.Consumir(ctx); err != nil && !errors.Is(err, context.Canceled) {
+				erros <- fmt.Errorf("consumidor amqp %s: %w", consumidor.Fila, err)
+			}
+		}()
+	}
 
 	select {
 	case err := <-erros:

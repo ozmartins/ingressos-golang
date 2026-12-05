@@ -2,7 +2,7 @@ GO ?= go
 PKG := ./...
 
 .PHONY: build test test-integration lint migrate-up migrate-down run \
-        publicar-pagamento publicar-cru
+        publicar-pagamento publicar-cru publicar-sessao-cancelada publicar-estornado
 
 build:
 	$(GO) build -o bin/notificacao ./cmd/notificacao
@@ -42,3 +42,11 @@ publicar-pagamento:
 
 publicar-cru:
 	$(GO) run ./cmd/publicar -cru='$(PAYLOAD)'
+
+# Publicação manual de sessao.cancelada e pagamento.estornado.
+SESSAO ?=
+publicar-sessao-cancelada:
+	$(GO) run ./cmd/publicar -chave=sessao.cancelada -sessao=$(SESSAO)
+
+publicar-estornado:
+	$(GO) run ./cmd/publicar -chave=pagamento.estornado -reserva=$(RESERVA) -usuario=$(USUARIO)

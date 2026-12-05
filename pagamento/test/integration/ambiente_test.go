@@ -327,4 +327,8 @@ func (a *adquirenteControlado) Cobrar(ctx context.Context, c usecase.Cobranca) (
 	return a.resultado, nil
 }
 
+func (a *adquirenteControlado) Estornar(context.Context, usecase.Estorno) (usecase.ResultadoEstorno, error) {
+	return usecase.ResultadoEstorno{Codigo: "est-integr"}, nil
+}
+
 func (a *adquirenteControlado) total() int { return len(a.cobrancas) }

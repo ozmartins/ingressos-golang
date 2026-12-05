@@ -266,10 +266,22 @@ func (r *repoFalso) ConcluirEstorno(_ context.Context, t transacao.Transacao) er
 }
 
 type adquirenteFalso struct {
-	mu        sync.Mutex
-	resultado ResultadoCobranca
-	erro      error
-	Cobrancas int
+	mu          sync.Mutex
+	resultado   ResultadoCobranca
+	erro        error
+	Cobrancas   int
+	erroEstorno error
+	Estornos    []Estorno
+}
+
+func (a *adquirenteFalso) Estornar(_ context.Context, e Estorno) (ResultadoEstorno, error) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.erroEstorno != nil {
+		return ResultadoEstorno{}, a.erroEstorno
+	}
+	a.Estornos = append(a.Estornos, e)
+	return ResultadoEstorno{Codigo: "est-" + e.TransacaoID}, nil
 }
 
 func (a *adquirenteFalso) Cobrar(context.Context, Cobranca) (ResultadoCobranca, error) {
@@ -351,6 +363,11 @@ func intencaoValida() Intencao {
 }
 
 type adquirenteLento struct{}
+
+func (adquirenteLento) Estornar(ctx context.Context, _ Estorno) (ResultadoEstorno, error) {
+	<-ctx.Done()
+	return ResultadoEstorno{}, ctx.Err()
+}
 
 func (adquirenteLento) Cobrar(ctx context.Context, _ Cobranca) (ResultadoCobranca, error) {
 	<-ctx.Done()

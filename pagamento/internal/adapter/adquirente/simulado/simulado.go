@@ -51,3 +51,11 @@ func centavos(valor string) string {
 	}
 	return valor[i+1:]
 }
+
+// Estornar aprova todo estorno, salvo com o adquirente indisponível.
+func (a Adquirente) Estornar(_ context.Context, _ usecase.Estorno) (usecase.ResultadoEstorno, error) {
+	if a.Indisponivel {
+		return usecase.ResultadoEstorno{}, ErrIndisponivel
+	}
+	return usecase.ResultadoEstorno{Codigo: "sim-est-" + uuid.NewString()}, nil
+}

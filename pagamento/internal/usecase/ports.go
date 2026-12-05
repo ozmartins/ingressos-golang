@@ -78,8 +78,21 @@ type ResultadoCobranca struct {
 	Motivo   transacao.Motivo
 }
 
+type Estorno struct {
+	TransacaoID   string
+	CodigoGateway string
+	ValorTotal    string
+}
+
+type ResultadoEstorno struct {
+	Codigo string
+}
+
 type Adquirente interface {
 	Cobrar(ctx context.Context, c Cobranca) (ResultadoCobranca, error)
+	// Estornar devolve um pagamento aprovado. Erro = estorno não feito; a
+	// varredura tenta de novo.
+	Estornar(ctx context.Context, e Estorno) (ResultadoEstorno, error)
 }
 
 type Fato struct {

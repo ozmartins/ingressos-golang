@@ -22,6 +22,10 @@ type adquirenteQueVolta struct {
 	chamadas        int
 }
 
+func (a *adquirenteQueVolta) Estornar(context.Context, usecase.Estorno) (usecase.ResultadoEstorno, error) {
+	return usecase.ResultadoEstorno{}, nil
+}
+
 func (a *adquirenteQueVolta) Cobrar(context.Context, usecase.Cobranca) (usecase.ResultadoCobranca, error) {
 	a.mu.Lock()
 	defer a.mu.Unlock()

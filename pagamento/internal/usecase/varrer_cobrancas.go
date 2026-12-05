@@ -2,6 +2,7 @@ package usecase
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 
 	"github.com/oseias/ingressos-golang/pagamento/internal/domain/transacao"
@@ -38,6 +39,9 @@ func (uc VarrerCobrancas) Executar(ctx context.Context) error {
 		return err
 	}
 	if err := uc.cobrarAsEscolhidas(ctx, lote); err != nil {
+		return err
+	}
+	if err := uc.estornarSessoesCanceladas(ctx, lote); err != nil {
 		return err
 	}
 	return uc.republicarAnunciosPendentes(ctx, lote)
@@ -80,6 +84,46 @@ func (uc VarrerCobrancas) cobrarAsEscolhidas(ctx context.Context, lote int) erro
 		}
 	}
 	return nil
+}
+
+// estornarSessoesCanceladas devolve as transações pagas de sessões canceladas,
+// inclusive as aprovadas depois do cancelamento. O anúncio (pagamento.estornado)
+// sai pelo passo seguinte, republicarAnunciosPendentes.
+func (uc VarrerCobrancas) estornarSessoesCanceladas(ctx context.Context, lote int) error {
+	pagas, err := uc.Repo.PagasDeSessoesCanceladas(ctx, lote)
+	if err != nil {
+		return err
+	}
+	for _, t := range pagas {
+		ctxT := uc.contextoDe(ctx, t.RequestID)
+		if err := uc.estornar(ctxT, t); err != nil {
+			slog.WarnContext(ctxT, "falha ao estornar transação na varredura",
+				"transacao_id", t.ID, "erro", err)
+		}
+	}
+	return nil
+}
+
+// estornar reivindica t, chama o adquirente e grava o estorno. Quem perde a
+// reivindicação não faz nada: outra execução está estornando.
+func (uc VarrerCobrancas) estornar(ctx context.Context, t transacao.Transacao) error {
+	agora := uc.Relogio.Agora()
+	ganhou, err := uc.Repo.ReivindicarEstorno(ctx, t.ID, agora)
+	if err != nil || !ganhou {
+		return err
+	}
+	if _, err := uc.Cobranca.Adquirente.Estornar(ctx, Estorno{
+		TransacaoID: t.ID, CodigoGateway: t.CodigoTransacaoGateway, ValorTotal: t.ValorTotal,
+	}); err != nil {
+		if e := uc.Repo.LiberarEstorno(ctx, t.ID, uc.Relogio.Agora()); e != nil {
+			return errors.Join(err, e)
+		}
+		return err
+	}
+	if err := t.Estornar(uc.Relogio.Agora()); err != nil {
+		return err
+	}
+	return uc.Repo.ConcluirEstorno(ctx, t)
 }
 
 // anunciar republica o resultado de t; a falha é registrada e a varredura

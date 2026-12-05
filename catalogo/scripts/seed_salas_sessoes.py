@@ -23,6 +23,9 @@ Pode ser repetido: filmes e salas já existentes são reaproveitados e sessões
 que colidem com uma já existente (HTTP 409) são puladas, então uma nova
 execução só acrescenta os dias que ainda não existem.
 
+O catálogo limita requisições por IP; respostas 429 são repetidas depois do
+`Retry-After`, então a carga vai no ritmo que o limite permite.
+
 Variáveis de ambiente (todas opcionais):
   CATALOGO_URL   http://localhost:8082
   KEYCLOAK_URL   http://localhost:8081
@@ -32,6 +35,7 @@ import json
 import os
 import sys
 import threading
+import time as time_mod
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -45,6 +49,7 @@ KEYCLOAK = os.environ.get("KEYCLOAK_URL", "http://localhost:8081").rstrip("/")
 SECRET = os.environ["CLIENT_SECRET"]
 DIAS, HORARIOS, TRABALHADORES = 3, (time(10, 0), time(13, 0), time(16, 0), time(20, 0), time(22, 30)), 8
 FUSO = ZoneInfo("America/Sao_Paulo")
+TENTATIVAS_429 = 60
 
 FILMES = [
     ("Apenas uma Ilusão", "Direção: Olivier Nakache, Eric Toledano. Elenco: Louis Garrel, Camille Cottin, Pierre Lottin.", 105, "12 anos", "Comédia", "https://br.web.img3.acsta.net/img/e7/e8/e7e8fc374509dda807ab0ca4d9b1dc6b.jpg"),
@@ -73,20 +78,39 @@ def token(renovar=False):
         return _token
 
 
-def chamar(metodo, caminho, corpo=None, tentativa=0):
-    req = urllib.request.Request(
-        CATALOGO + caminho, method=metodo,
-        data=None if corpo is None else json.dumps(corpo).encode(),
-        headers={"Content-Type": "application/json",
-                 "Authorization": f"Bearer {token()}"})
+def espera_rate_limit(e, tentativa):
+    """Segundos a esperar após um 429: o Retry-After do catálogo, ou recuo crescente."""
     try:
-        with urllib.request.urlopen(req) as r:
-            return r.status, json.load(r)
-    except urllib.error.HTTPError as e:
-        if e.code == 401 and tentativa == 0:
-            token(renovar=True)
-            return chamar(metodo, caminho, corpo, 1)
-        return e.code, e.read().decode(errors="replace")
+        return max(float(e.headers.get("Retry-After", "")), 0.1)
+    except ValueError:
+        return min(0.5 * (tentativa + 1), 5.0)
+
+
+def chamar(metodo, caminho, corpo=None, tentativa=0):
+    """Chama a API do catálogo. Renova o token uma vez em 401 e, como o catálogo
+    limita requisições por IP e o script usa várias threads, repete a chamada
+    em 429 (até TENTATIVAS_429 vezes), esperando o Retry-After."""
+    renovou = tentativa > 0
+    for n in range(TENTATIVAS_429):
+        req = urllib.request.Request(
+            CATALOGO + caminho, method=metodo,
+            data=None if corpo is None else json.dumps(corpo).encode(),
+            headers={"Content-Type": "application/json",
+                     "Authorization": f"Bearer {token()}"})
+        try:
+            with urllib.request.urlopen(req) as r:
+                return r.status, json.load(r)
+        except urllib.error.HTTPError as e:
+            if e.code == 401 and not renovou:
+                renovou = True
+                token(renovar=True)
+                continue
+            if e.code == 429 and n < TENTATIVAS_429 - 1:
+                e.read()
+                time_mod.sleep(espera_rate_limit(e, n))
+                continue
+            return e.code, e.read().decode(errors="replace")
+    return 429, "limite de requisições do catálogo excedido após várias tentativas"
 
 
 def listar(caminho):

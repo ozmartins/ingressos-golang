@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"log/slog"
 	"strconv"
 	"time"
 
@@ -77,41 +76,13 @@ func (u EmitirIngresso) Executar(ctx context.Context, a Anuncio) (Desfecho, erro
 		return Confirmar, nil
 	}
 
-	u.avisar(ctx, atual)
+	u.avisador().avisar(ctx, atual, aviso.Emissao)
 
 	return Confirmar, nil
 }
 
-func (u EmitirIngresso) avisar(ctx context.Context, ing ingresso.Ingresso) {
-	agora := u.Relogio.Agora()
-	canal := u.Notificador.Canal()
-
-	var reg aviso.Registro
-	ctxAviso := ctx
-	if u.PrazoAviso > 0 {
-		var cancelar context.CancelFunc
-		ctxAviso, cancelar = context.WithTimeout(ctx, u.PrazoAviso)
-		defer cancelar()
-	}
-
-	if err := u.Notificador.Avisar(ctxAviso, ing); err != nil {
-		detalhes := err.Error()
-		if detalhes == "" {
-			detalhes = "falha sem detalhe"
-		}
-		var errReg error
-		reg, errReg = aviso.NovoFalho(u.IDs.Novo(), ing.ID, ing.UsuarioID, canal, detalhes, agora)
-		if errReg != nil {
-			return
-		}
-	} else {
-		reg = aviso.NovoEnviado(u.IDs.Novo(), ing.ID, ing.UsuarioID, canal, agora)
-	}
-	if err := u.Avisos.Registrar(ctx, reg); err != nil {
-		// O aviso é secundário: o ingresso já foi emitido. Só registra a falha.
-		slog.WarnContext(ctx, "falha ao registrar aviso do ingresso",
-			"ingresso_id", ing.ID, "erro", err)
-	}
+func (u EmitirIngresso) avisador() avisador {
+	return avisador{Avisos: u.Avisos, Notificador: u.Notificador, PrazoAviso: u.PrazoAviso, Relogio: u.Relogio, IDs: u.IDs}
 }
 
 func validar(a Anuncio) error {

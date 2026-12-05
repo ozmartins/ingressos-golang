@@ -84,6 +84,7 @@ type avisoRow struct {
 	ID         string    `gorm:"column:id;primaryKey"`
 	IngressoID string    `gorm:"column:ingresso_id"`
 	UsuarioID  string    `gorm:"column:usuario_id"`
+	Tipo       string    `gorm:"column:tipo"`
 	Canal      string    `gorm:"column:canal"`
 	Status     string    `gorm:"column:status"`
 	Detalhes   *string   `gorm:"column:detalhes"`
@@ -98,7 +99,14 @@ func avisoParaLinha(r aviso.Registro) avisoRow {
 		detalhes = &r.Detalhes
 	}
 	return avisoRow{
-		ID: r.ID, IngressoID: r.IngressoID, UsuarioID: r.UsuarioID,
+		ID: r.ID, IngressoID: r.IngressoID, UsuarioID: r.UsuarioID, Tipo: tipoOuEmissao(r.Tipo),
 		Canal: string(r.Canal), Status: string(r.Desfecho), Detalhes: detalhes, EnviadoEm: r.EnviadoEm,
 	}
+}
+
+func tipoOuEmissao(t aviso.Tipo) string {
+	if t == "" {
+		return string(aviso.Emissao)
+	}
+	return string(t)
 }

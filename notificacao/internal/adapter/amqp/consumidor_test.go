@@ -75,11 +75,14 @@ func (r *repoFalso) ListarPorUsuario(context.Context, string, ingresso.Status) (
 type avisosFalsos struct{}
 
 func (avisosFalsos) Registrar(context.Context, aviso.Registro) error { return nil }
+func (avisosFalsos) ExisteDoTipo(context.Context, string, aviso.Tipo) (bool, error) {
+	return false, nil
+}
 
 type notificadorFalso struct{ falhar bool }
 
 func (notificadorFalso) Canal() aviso.Canal { return aviso.Email }
-func (n notificadorFalso) Avisar(context.Context, ingresso.Ingresso) error {
+func (n notificadorFalso) Avisar(context.Context, ingresso.Ingresso, aviso.Tipo) error {
 	if n.falhar {
 		return errors.New("canal indisponível")
 	}

@@ -29,11 +29,14 @@ type Ingressos interface {
 
 type Avisos interface {
 	Registrar(ctx context.Context, r aviso.Registro) error
+
+	// ExisteDoTipo diz se o ingresso já tem aviso registrado desse tipo.
+	ExisteDoTipo(ctx context.Context, ingressoID string, tipo aviso.Tipo) (bool, error)
 }
 
 type Notificador interface {
 	Canal() aviso.Canal
-	Avisar(ctx context.Context, ing ingresso.Ingresso) error
+	Avisar(ctx context.Context, ing ingresso.Ingresso, tipo aviso.Tipo) error
 }
 
 type Assinador interface {

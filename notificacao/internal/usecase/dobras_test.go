@@ -158,6 +158,17 @@ func (a *avisosFalsos) Registrar(_ context.Context, r aviso.Registro) error {
 	return nil
 }
 
+func (a *avisosFalsos) ExisteDoTipo(_ context.Context, ingressoID string, tipo aviso.Tipo) (bool, error) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	for _, r := range a.registros {
+		if r.IngressoID == ingressoID && r.Tipo == tipo {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
 func (a *avisosFalsos) todos() []aviso.Registro {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -170,14 +181,22 @@ type notificadorFalso struct {
 	mu      sync.Mutex
 	falhar  bool
 	chamado int
+	tipos   []aviso.Tipo
+}
+
+func (n *notificadorFalso) tiposAvisados() []aviso.Tipo {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	return append([]aviso.Tipo(nil), n.tipos...)
 }
 
 func (n *notificadorFalso) Canal() aviso.Canal { return aviso.Email }
 
-func (n *notificadorFalso) Avisar(context.Context, ingresso.Ingresso) error {
+func (n *notificadorFalso) Avisar(_ context.Context, _ ingresso.Ingresso, tipo aviso.Tipo) error {
 	n.mu.Lock()
 	defer n.mu.Unlock()
 	n.chamado++
+	n.tipos = append(n.tipos, tipo)
 	if n.falhar {
 		return errCanal
 	}

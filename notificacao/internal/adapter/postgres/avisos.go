@@ -17,3 +17,13 @@ func (r Avisos) Registrar(ctx context.Context, reg aviso.Registro) error {
 	}
 	return nil
 }
+
+func (r Avisos) ExisteDoTipo(ctx context.Context, ingressoID string, tipo aviso.Tipo) (bool, error) {
+	var n int64
+	err := r.DB.WithContext(ctx).Model(&avisoRow{}).
+		Where("ingresso_id = ? AND tipo = ?", ingressoID, string(tipo)).Count(&n).Error
+	if err != nil {
+		return false, falhaInfra("consultar avisos", err)
+	}
+	return n > 0, nil
+}

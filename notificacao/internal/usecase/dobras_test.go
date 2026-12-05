@@ -69,13 +69,44 @@ type ingressosFalsos struct {
 	porID        map[string]ingresso.Ingresso
 	falharCriar  bool
 	chamouBuscar bool
+
+	sessoesCanceladas map[string]bool
+	falharCancelar    bool
 }
 
 func novosIngressos() *ingressosFalsos {
 	return &ingressosFalsos{
 		porReserva: map[string]ingresso.Ingresso{},
 		porID:      map[string]ingresso.Ingresso{},
+
+		sessoesCanceladas: map[string]bool{},
 	}
+}
+
+func (r *ingressosFalsos) CancelarDaSessao(_ context.Context, sessaoID string, _ time.Time) ([]ingresso.Ingresso, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.falharCancelar {
+		return nil, errBanco
+	}
+	r.sessoesCanceladas[sessaoID] = true
+	var out []ingresso.Ingresso
+	for id, i := range r.porID {
+		if i.SessaoID != sessaoID || i.Status != ingresso.Valido {
+			continue
+		}
+		c, _ := i.Cancelar()
+		r.porID[id] = c
+		r.porReserva[c.ReservaID] = c
+		out = append(out, c)
+	}
+	return out, nil
+}
+
+func (r *ingressosFalsos) SessaoCancelada(_ context.Context, sessaoID string) (bool, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.sessoesCanceladas[sessaoID], nil
 }
 
 func (r *ingressosFalsos) CriarSeAusente(_ context.Context, i ingresso.Ingresso) (bool, ingresso.Ingresso, error) {

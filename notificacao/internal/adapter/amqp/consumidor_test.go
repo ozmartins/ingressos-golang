@@ -68,6 +68,10 @@ func (r *repoFalso) Utilizar(context.Context, string, time.Time) (bool, error) {
 func (r *repoFalso) BuscarPorID(context.Context, string) (ingresso.Ingresso, error) {
 	return ingresso.Ingresso{}, shared.ErrNaoEncontrado
 }
+func (r *repoFalso) CancelarDaSessao(context.Context, string, time.Time) ([]ingresso.Ingresso, error) {
+	return nil, nil
+}
+func (r *repoFalso) SessaoCancelada(context.Context, string) (bool, error) { return false, nil }
 func (r *repoFalso) ListarPorUsuario(context.Context, string, ingresso.Status) ([]ingresso.Ingresso, error) {
 	return nil, nil
 }

@@ -86,3 +86,40 @@ func (r Ingressos) buscarPorReserva(ctx context.Context, reservaID string) (ingr
 	}
 	return linha.paraDominio(), nil
 }
+
+type sessaoCanceladaRow struct {
+	SessaoID    string    `gorm:"column:sessao_id;primaryKey"`
+	CanceladaEm time.Time `gorm:"column:cancelada_em"`
+}
+
+func (sessaoCanceladaRow) TableName() string { return "sessoes_canceladas" }
+
+func (r Ingressos) CancelarDaSessao(ctx context.Context, sessaoID string, agora time.Time) ([]ingresso.Ingresso, error) {
+	var linhas []ingressoRow
+	err := r.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Clauses(clause.OnConflict{DoNothing: true}).
+			Create(&sessaoCanceladaRow{SessaoID: sessaoID, CanceladaEm: agora}).Error; err != nil {
+			return err
+		}
+		return tx.Model(&linhas).
+			Clauses(clause.Returning{}).
+			Where("sessao_id = ? AND status = ?", sessaoID, string(ingresso.Valido)).
+			Update("status", string(ingresso.Cancelado)).Error
+	})
+	if err != nil {
+		return nil, falhaInfra("cancelar ingressos da sessão", err)
+	}
+	lista := make([]ingresso.Ingresso, 0, len(linhas))
+	for _, l := range linhas {
+		lista = append(lista, l.paraDominio())
+	}
+	return lista, nil
+}
+
+func (r Ingressos) SessaoCancelada(ctx context.Context, sessaoID string) (bool, error) {
+	var n int64
+	if err := r.DB.WithContext(ctx).Model(&sessaoCanceladaRow{}).Where("sessao_id = ?", sessaoID).Count(&n).Error; err != nil {
+		return false, falhaInfra("consultar sessão cancelada", err)
+	}
+	return n > 0, nil
+}

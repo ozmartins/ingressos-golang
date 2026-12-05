@@ -25,6 +25,12 @@ type Ingressos interface {
 	BuscarPorID(ctx context.Context, id string) (ingresso.Ingresso, error)
 
 	ListarPorUsuario(ctx context.Context, usuarioID string, filtro ingresso.Status) ([]ingresso.Ingresso, error)
+
+	// CancelarDaSessao guarda a sessão como cancelada e cancela, na mesma
+	// transação, os ingressos VALIDO dela, devolvendo os que mudaram.
+	CancelarDaSessao(ctx context.Context, sessaoID string, agora time.Time) ([]ingresso.Ingresso, error)
+
+	SessaoCancelada(ctx context.Context, sessaoID string) (bool, error)
 }
 
 type Avisos interface {

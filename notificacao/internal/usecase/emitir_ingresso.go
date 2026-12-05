@@ -68,6 +68,20 @@ func (u EmitirIngresso) Executar(ctx context.Context, a Anuncio) (Desfecho, erro
 	novo.Poltronas = a.PoltronasIDs
 	novo.ValorTotal = a.ValorTotal.String()
 
+	// Pagamento aprovado depois do cancelamento da sessão: o ingresso já nasce
+	// cancelado, e o aviso é de cancelamento.
+	if a.SessaoID != "" {
+		cancelada, err := u.Ingressos.SessaoCancelada(ctx, a.SessaoID)
+		if err != nil {
+			return NovaTentativa, fmt.Errorf("consultar sessão: %w", err)
+		}
+		if cancelada {
+			if novo, err = novo.Cancelar(); err != nil {
+				return Quarentena, err
+			}
+		}
+	}
+
 	criado, atual, err := u.Ingressos.CriarSeAusente(ctx, novo)
 	if err != nil {
 		return NovaTentativa, fmt.Errorf("gravar ingresso: %w", err)
@@ -76,7 +90,11 @@ func (u EmitirIngresso) Executar(ctx context.Context, a Anuncio) (Desfecho, erro
 		return Confirmar, nil
 	}
 
-	u.avisador().avisar(ctx, atual, aviso.Emissao)
+	tipo := aviso.Emissao
+	if atual.Status == ingresso.Cancelado {
+		tipo = aviso.Cancelamento
+	}
+	u.avisador().avisar(ctx, atual, tipo)
 
 	return Confirmar, nil
 }

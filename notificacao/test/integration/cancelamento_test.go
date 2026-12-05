@@ -65,3 +65,21 @@ func TestCancelarDaSessaoCancelaSoValidos(t *testing.T) {
 		t.Fatalf("portaria devia responder nao_valido para ingresso cancelado: %v / %v", r.Veredito, err)
 	}
 }
+
+func TestCancelarPorReservaSoMudaValido(t *testing.T) {
+	a := subirAmbiente(t)
+	ctx := context.Background()
+	valido := a.semearIngresso(t, uuid.NewString())
+	got, err := a.Ingressos.CancelarPorReserva(ctx, valido.ReservaID)
+	if err != nil || got.Status != ingresso.Cancelado || got.ID != valido.ID {
+		t.Fatalf("esperava o ingresso cancelado: %+v / %v", got, err)
+	}
+
+	usado := a.semearIngresso(t, uuid.NewString())
+	if _, err := a.Ingressos.Utilizar(ctx, usado.ID, time.Now().UTC()); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := a.Ingressos.CancelarPorReserva(ctx, usado.ReservaID); err != nil || got.Status != ingresso.Utilizado {
+		t.Fatalf("UTILIZADO não muda: %+v / %v", got, err)
+	}
+}

@@ -91,6 +91,9 @@ func (r *repoMemoria) BuscarPorID(_ context.Context, id string) (ingresso.Ingres
 func (r *repoMemoria) CancelarDaSessao(context.Context, string, time.Time) ([]ingresso.Ingresso, error) {
 	return nil, nil
 }
+func (r *repoMemoria) CancelarPorReserva(context.Context, string) (ingresso.Ingresso, error) {
+	return ingresso.Ingresso{}, nil
+}
 func (r *repoMemoria) SessaoCancelada(context.Context, string) (bool, error) { return false, nil }
 func (r *repoMemoria) ListarPorUsuario(_ context.Context, usuarioID string, filtro ingresso.Status) ([]ingresso.Ingresso, error) {
 	r.mu.Lock()

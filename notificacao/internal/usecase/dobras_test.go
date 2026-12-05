@@ -103,6 +103,21 @@ func (r *ingressosFalsos) CancelarDaSessao(_ context.Context, sessaoID string, _
 	return out, nil
 }
 
+func (r *ingressosFalsos) CancelarPorReserva(_ context.Context, reservaID string) (ingresso.Ingresso, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	i, ok := r.porReserva[reservaID]
+	if !ok {
+		return ingresso.Ingresso{}, shared.ErrNaoEncontrado
+	}
+	if i.Status == ingresso.Valido {
+		i, _ = i.Cancelar()
+		r.porReserva[reservaID] = i
+		r.porID[i.ID] = i
+	}
+	return i, nil
+}
+
 func (r *ingressosFalsos) SessaoCancelada(_ context.Context, sessaoID string) (bool, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()

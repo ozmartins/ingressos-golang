@@ -31,6 +31,10 @@ type Ingressos interface {
 	CancelarDaSessao(ctx context.Context, sessaoID string, agora time.Time) ([]ingresso.Ingresso, error)
 
 	SessaoCancelada(ctx context.Context, sessaoID string) (bool, error)
+
+	// CancelarPorReserva cancela o ingresso da reserva se ele estiver VALIDO e
+	// devolve o ingresso como ficou.
+	CancelarPorReserva(ctx context.Context, reservaID string) (ingresso.Ingresso, error)
 }
 
 type Avisos interface {

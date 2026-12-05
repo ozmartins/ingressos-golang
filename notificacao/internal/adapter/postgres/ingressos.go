@@ -123,3 +123,12 @@ func (r Ingressos) SessaoCancelada(ctx context.Context, sessaoID string) (bool, 
 	}
 	return n > 0, nil
 }
+
+func (r Ingressos) CancelarPorReserva(ctx context.Context, reservaID string) (ingresso.Ingresso, error) {
+	if err := r.DB.WithContext(ctx).Model(&ingressoRow{}).
+		Where("reserva_id = ? AND status = ?", reservaID, string(ingresso.Valido)).
+		Update("status", string(ingresso.Cancelado)).Error; err != nil {
+		return ingresso.Ingresso{}, falhaInfra("cancelar ingresso da reserva", err)
+	}
+	return r.buscarPorReserva(ctx, reservaID)
+}

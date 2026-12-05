@@ -36,6 +36,25 @@ type Repositorio interface {
 	LiberarCobranca(ctx context.Context, id string, agora time.Time) error
 
 	MarcarAnunciado(ctx context.Context, id string, agora time.Time) error
+
+	// RegistrarSessaoCancelada guarda a sessão como cancelada e cancela, na
+	// mesma transação, as transações dela que ainda esperam a forma de pagamento,
+	// devolvendo-as. Repetir a chamada não cancela nada de novo.
+	RegistrarSessaoCancelada(ctx context.Context, sessaoID string, agora time.Time) ([]transacao.Transacao, error)
+
+	SessaoCancelada(ctx context.Context, sessaoID string) (bool, error)
+
+	// PagasDeSessoesCanceladas lista as transações pagas, ainda não
+	// reivindicadas para estorno, de sessões canceladas.
+	PagasDeSessoesCanceladas(ctx context.Context, limite int) ([]transacao.Transacao, error)
+
+	ReivindicarEstorno(ctx context.Context, id string, agora time.Time) (bool, error)
+
+	LiberarEstorno(ctx context.Context, id string, agora time.Time) error
+
+	// ConcluirEstorno grava t (já ESTORNADO) se ela ainda estiver paga e
+	// reivindicada; senão devolve ErrJaFinalizada.
+	ConcluirEstorno(ctx context.Context, t transacao.Transacao) error
 }
 
 type Cobranca struct {

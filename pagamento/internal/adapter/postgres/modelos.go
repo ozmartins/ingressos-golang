@@ -20,6 +20,8 @@ type transacaoRow struct {
 	ResultadoAnunciado     bool       `gorm:"column:resultado_anunciado"`
 	ExpiraEm               time.Time  `gorm:"column:expira_em"`
 	PagoEm                 *time.Time `gorm:"column:pago_em"`
+	EstornadoEm            *time.Time `gorm:"column:estornado_em"`
+	EstornoEmitido         bool       `gorm:"column:estorno_emitido"`
 	CriadoEm               time.Time  `gorm:"column:criado_em"`
 	AtualizadoEm           time.Time  `gorm:"column:atualizado_em"`
 	RequestID              *string    `gorm:"column:request_id"`
@@ -75,7 +77,7 @@ func paraLinha(t transacao.Transacao) transacaoRow {
 		CodigoTransacaoGateway: nuloSeVazio(t.CodigoTransacaoGateway),
 		MotivoFalha:            nuloSeVazio(string(t.MotivoFalha)),
 		CobrancaEmitida:        t.CobrancaEmitida, ResultadoAnunciado: t.ResultadoAnunciado,
-		ExpiraEm: t.ExpiraEm, PagoEm: t.PagoEm, CriadoEm: t.CriadoEm, AtualizadoEm: t.AtualizadoEm,
+		ExpiraEm: t.ExpiraEm, PagoEm: t.PagoEm, EstornadoEm: t.EstornadoEm, CriadoEm: t.CriadoEm, AtualizadoEm: t.AtualizadoEm,
 		RequestID: nuloSeVazio(t.RequestID),
 		SessaoID:  nuloSeVazio(t.SessaoID), Poltronas: poltronasParaTexto(t.Poltronas),
 	}
@@ -89,8 +91,15 @@ func (r transacaoRow) paraDominio() transacao.Transacao {
 		CodigoTransacaoGateway: vazioSeNulo(r.CodigoTransacaoGateway),
 		MotivoFalha:            transacao.Motivo(vazioSeNulo(r.MotivoFalha)),
 		CobrancaEmitida:        r.CobrancaEmitida, ResultadoAnunciado: r.ResultadoAnunciado,
-		ExpiraEm: r.ExpiraEm, PagoEm: r.PagoEm, CriadoEm: r.CriadoEm, AtualizadoEm: r.AtualizadoEm,
+		ExpiraEm: r.ExpiraEm, PagoEm: r.PagoEm, EstornadoEm: r.EstornadoEm, CriadoEm: r.CriadoEm, AtualizadoEm: r.AtualizadoEm,
 		RequestID: vazioSeNulo(r.RequestID),
 		SessaoID:  vazioSeNulo(r.SessaoID), Poltronas: poltronasDeTexto(r.Poltronas),
 	}
 }
+
+type sessaoCanceladaRow struct {
+	SessaoID    string    `gorm:"column:sessao_id;primaryKey"`
+	CanceladaEm time.Time `gorm:"column:cancelada_em"`
+}
+
+func (sessaoCanceladaRow) TableName() string { return "sessoes_canceladas" }

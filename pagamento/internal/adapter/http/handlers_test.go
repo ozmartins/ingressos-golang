@@ -452,3 +452,16 @@ func TestTokenValidoSemPapelClienteRecebe403(t *testing.T) {
 		t.Fatalf("código errado: %q", categoria(e.Type))
 	}
 }
+
+func (r repoStub) RegistrarSessaoCancelada(context.Context, string, time.Time) ([]transacao.Transacao, error) {
+	return nil, nil
+}
+func (r repoStub) SessaoCancelada(context.Context, string) (bool, error) { return false, nil }
+func (r repoStub) PagasDeSessoesCanceladas(context.Context, int) ([]transacao.Transacao, error) {
+	return nil, nil
+}
+func (r repoStub) ReivindicarEstorno(context.Context, string, time.Time) (bool, error) {
+	return false, nil
+}
+func (r repoStub) LiberarEstorno(context.Context, string, time.Time) error    { return nil }
+func (r repoStub) ConcluirEstorno(context.Context, transacao.Transacao) error { return nil }

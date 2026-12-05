@@ -20,6 +20,7 @@ func NovoRepositorio(db *gorm.DB) *Repositorio { return &Repositorio{db: db} }
 
 var estadosAnunciaveis = []string{
 	string(transacao.Pago), string(transacao.Recusado), string(transacao.Cancelado),
+	string(transacao.Estornado),
 }
 
 func (r *Repositorio) CriarSeAusente(ctx context.Context, t transacao.Transacao) (bool, transacao.Transacao, error) {

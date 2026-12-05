@@ -34,10 +34,16 @@ type repoFalso struct {
 	Finalizacoes  int
 	Marcacoes     int
 	Escolhas      int
+	Liberacoes    int
+
+	sessoesCanceladas map[string]bool
+	estornoEmitido    map[string]bool
+	erroSessao        error
 }
 
 func novoRepo() *repoFalso {
-	return &repoFalso{porReserva: map[string]transacao.Transacao{}}
+	return &repoFalso{porReserva: map[string]transacao.Transacao{},
+		sessoesCanceladas: map[string]bool{}, estornoEmitido: map[string]bool{}}
 }
 
 func (r *repoFalso) semear(t transacao.Transacao) { r.porReserva[t.ReservaID] = t }
@@ -185,6 +191,78 @@ func (r *repoFalso) MarcarAnunciado(_ context.Context, id string, agora time.Tim
 		}
 	}
 	return shared.ErrNaoEncontrado
+}
+
+func (r *repoFalso) RegistrarSessaoCancelada(_ context.Context, sessaoID string, agora time.Time) ([]transacao.Transacao, error) {
+	if r.erroSessao != nil {
+		return nil, r.erroSessao
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.sessoesCanceladas[sessaoID] = true
+	var lista []transacao.Transacao
+	for k, t := range r.porReserva {
+		if t.SessaoID == sessaoID && t.Status == transacao.AguardandoForma {
+			t.Status = transacao.Cancelado
+			t.MotivoFalha = transacao.MotivoSessaoCancelada
+			t.AtualizadoEm = agora
+			r.porReserva[k] = t
+			lista = append(lista, t)
+		}
+	}
+	return lista, nil
+}
+
+func (r *repoFalso) SessaoCancelada(_ context.Context, sessaoID string) (bool, error) {
+	if r.erroSessao != nil {
+		return false, r.erroSessao
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.sessoesCanceladas[sessaoID], nil
+}
+
+func (r *repoFalso) PagasDeSessoesCanceladas(_ context.Context, limite int) ([]transacao.Transacao, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	var lista []transacao.Transacao
+	for _, t := range r.porReserva {
+		if t.Status == transacao.Pago && !r.estornoEmitido[t.ID] && r.sessoesCanceladas[t.SessaoID] && len(lista) < limite {
+			lista = append(lista, t)
+		}
+	}
+	return lista, nil
+}
+
+func (r *repoFalso) ReivindicarEstorno(_ context.Context, id string, _ time.Time) (bool, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for _, t := range r.porReserva {
+		if t.ID == id && t.Status == transacao.Pago && !r.estornoEmitido[id] {
+			r.estornoEmitido[id] = true
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+func (r *repoFalso) LiberarEstorno(_ context.Context, id string, _ time.Time) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.estornoEmitido[id] = false
+	r.Liberacoes++
+	return nil
+}
+
+func (r *repoFalso) ConcluirEstorno(_ context.Context, t transacao.Transacao) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	atual, ok := r.porReserva[t.ReservaID]
+	if !ok || atual.Status != transacao.Pago || !r.estornoEmitido[t.ID] {
+		return ErrJaFinalizada
+	}
+	r.porReserva[t.ReservaID] = t
+	return nil
 }
 
 type adquirenteFalso struct {

@@ -133,8 +133,6 @@ Há três estilos de comunicação, escolhidos por finalidade:
 
 ### Fluxo ponta a ponta
 
-Diagrama de raias com os papéis, os serviços e os eventos de cada passo: [`docs/fluxo-de-uso.html`](docs/fluxo-de-uso.html) (abra no navegador).
-
 1. O usuário escolhe filme, cinema e sessão (`front` → `catalogo`, público).
 2. Faz login no Keycloak e abre o mapa (`front` → `estoque`, JWT).
 3. Seleciona assentos: `POST .../bloqueios`. O `estoque` consulta o `catalogo`,

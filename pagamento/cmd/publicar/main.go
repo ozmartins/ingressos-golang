@@ -36,6 +36,7 @@ func main() {
 		expira   = flag.Duration("expira-em", 10*time.Minute, "prazo relativo (negativo = já expirada)")
 		rajada   = flag.Int("rajada", 0, "publica N intenções distintas")
 		espiar   = flag.String("espiar", "", "em vez de publicar, drena os fatos de uma routing key (ex.: pagamento.sucesso)")
+		cancelar = flag.String("sessao-cancelada", "", "em vez de reserva.criada, publica sessao.cancelada desta sessão")
 	)
 	flag.Parse()
 
@@ -57,6 +58,14 @@ func main() {
 		if err := espiarFatos(canal, *exchange, *espiar); err != nil {
 			morrer(err)
 		}
+		return
+	}
+
+	if *cancelar != "" {
+		if err := publicarSessaoCancelada(canal, *exchange, *cancelar); err != nil {
+			morrer(err)
+		}
+		fmt.Printf("sessao.cancelada publicado: sessao=%s\n", *cancelar)
 		return
 	}
 
@@ -96,15 +105,26 @@ func main() {
 }
 
 func publicar(canal *amqp.Channel, exchange string, e eventoReservaCriada) error {
-	corpo, err := json.Marshal(e)
+	return publicarJSON(canal, exchange, "reserva.criada", e.ReservaID, e)
+}
+
+func publicarSessaoCancelada(canal *amqp.Channel, exchange, sessaoID string) error {
+	return publicarJSON(canal, exchange, "sessao.cancelada", uuid.NewString(), map[string]any{
+		"evento": "SESSAO_CANCELADA", "versao": 1,
+		"ocorrido_em": time.Now().UTC().Format(time.RFC3339), "sessao_id": sessaoID,
+	})
+}
+
+func publicarJSON(canal *amqp.Channel, exchange, routingKey, messageID string, v any) error {
+	corpo, err := json.Marshal(v)
 	if err != nil {
 		return err
 	}
 	conf, err := canal.PublishWithDeferredConfirmWithContext(context.Background(),
-		exchange, "reserva.criada", false, false, amqp.Publishing{
+		exchange, routingKey, false, false, amqp.Publishing{
 			ContentType:  "application/json",
 			DeliveryMode: amqp.Persistent,
-			MessageId:    e.ReservaID,
+			MessageId:    messageID,
 			Body:         corpo,
 		})
 	if err != nil {

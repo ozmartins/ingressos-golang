@@ -4,14 +4,19 @@ package integration
 
 import (
 	"context"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
+	amqp091 "github.com/rabbitmq/amqp091-go"
+
+	adaptamqp "github.com/oseias/ingressos-golang/pagamento/internal/adapter/amqp"
 
 	"github.com/oseias/ingressos-golang/pagamento/internal/domain/transacao"
+	"github.com/oseias/ingressos-golang/pagamento/internal/usecase"
 )
 
 // semear grava uma transação da sessão no estado pedido, pelo próprio repositório.
@@ -144,6 +149,65 @@ func TestMigracaoDoEstornoDesceESobe(t *testing.T) {
 		}
 		if _, err := a.Banco.SQL().ExecContext(ctx, string(b)); err != nil {
 			t.Fatalf("%s: %v", nome, err)
+		}
+	}
+}
+
+func (a *ambiente) consumidorDeSessaoCancelada(t *testing.T) context.CancelFunc {
+	t.Helper()
+	canal, err := a.Conexao.Channel()
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := &adaptamqp.Consumidor{
+		Canal: canal, Fila: filaSessaoCancelada, Prefetch: 2,
+		Caso: usecase.CancelarSessao{Repo: a.Repo, Relogio: relogioReal{}},
+	}
+	ctx, cancelar := context.WithCancel(context.Background())
+	go func() { _ = c.Consumir(ctx) }()
+	return cancelar
+}
+
+func (a *ambiente) publicarSessaoCancelada(t *testing.T, sessaoID string) {
+	t.Helper()
+	corpo, _ := json.Marshal(map[string]any{"evento": "SESSAO_CANCELADA", "versao": 1, "sessao_id": sessaoID})
+	if err := a.Canal.PublishWithContext(context.Background(), exchange, "sessao.cancelada", false, false,
+		amqp091.Publishing{ContentType: "application/json", DeliveryMode: amqp091.Persistent,
+			MessageId: "sessao-" + sessaoID, Body: corpo}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestSessaoCanceladaPublicadaEstornaPagas(t *testing.T) {
+	a := subirAmbiente(t)
+	_, parar := a.consumidorDe(t, novoAdquirente(usecase.ResultadoCobranca{Desfecho: usecase.Aprovada}), 2)
+	defer parar()
+	defer a.consumidorDeSessaoCancelada(t)()
+
+	s1 := uuid.NewString()
+	paga := a.semear(t, s1, transacao.Pago)
+	a.publicarSessaoCancelada(t, s1)
+	a.esperarStatus(t, paga.ReservaID, transacao.Estornado, 10*time.Second)
+
+	var estornos int
+	limite := time.Now().Add(5 * time.Second)
+	for time.Now().Before(limite) && estornos == 0 {
+		for _, f := range a.fatosEspiados(t) {
+			if f["__routing_key"] == "pagamento.estornado" && f["reserva_id"] == paga.ReservaID {
+				estornos++
+			}
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	if estornos != 1 {
+		t.Fatalf("esperava 1 pagamento.estornado, veio %d", estornos)
+	}
+
+	a.publicarSessaoCancelada(t, s1)
+	time.Sleep(3 * time.Second)
+	for _, f := range a.fatosEspiados(t) {
+		if f["__routing_key"] == "pagamento.estornado" {
+			t.Fatalf("reentrega de sessao.cancelada gerou outro estorno: %v", f)
 		}
 	}
 }

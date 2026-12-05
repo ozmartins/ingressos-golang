@@ -2,7 +2,7 @@ GO ?= go
 PKG := ./...
 
 .PHONY: build test test-integration lint migrate-up migrate-down run \
-        publicar-reserva publicar-rajada espiar-evento
+        publicar-reserva publicar-rajada publicar-sessao-cancelada espiar-evento
 
 build:
 	$(GO) build -o bin/pagamento ./cmd/pagamento
@@ -46,6 +46,11 @@ publicar-reserva:
 
 publicar-rajada:
 	$(GO) run ./cmd/publicar -rajada=$(N) -valor=$(VALOR) -forma=$(FORMA) -expira-em=$(EXPIRA_EM)
+
+# Publica sessao.cancelada à mão (o catálogo publica ao cancelar a sessão).
+SESSAO ?=
+publicar-sessao-cancelada:
+	$(GO) run ./cmd/publicar -sessao-cancelada=$(SESSAO)
 
 ROUTING ?= pagamento.sucesso
 espiar-evento:

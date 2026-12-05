@@ -18,6 +18,10 @@ type Config struct {
 	AMQPExchangeDLX    string
 	AMQPFilaReserva    string
 	AMQPFilaReservaDLQ string
+
+	AMQPFilaSessaoCancelada    string
+	AMQPFilaSessaoCanceladaDLQ string
+
 	AMQPPrefetch       int
 	AMQPLimiteEntregas int
 
@@ -42,7 +46,10 @@ func Carregar() (Config, error) {
 		AMQPExchangeDLX:    comPadrao("AMQP_EXCHANGE_DLX", "cinema.eventos.dlx"),
 		AMQPFilaReserva:    comPadrao("AMQP_FILA_RESERVA_CRIADA", "pagamento.reserva-criada"),
 		AMQPFilaReservaDLQ: comPadrao("AMQP_FILA_RESERVA_CRIADA_DLQ", "pagamento.reserva-criada.dlq"),
+
+		AMQPFilaSessaoCancelada: comPadrao("AMQP_FILA_SESSAO_CANCELADA", "pagamento.sessao-cancelada"),
 	}
+	c.AMQPFilaSessaoCanceladaDLQ = comPadrao("AMQP_FILA_SESSAO_CANCELADA_DLQ", c.AMQPFilaSessaoCancelada+".dlq")
 
 	c.DatabaseURL = obrigatoria("DATABASE_URL", &f)
 	c.AMQPURL = obrigatoria("RABBITMQ_URL", &f)

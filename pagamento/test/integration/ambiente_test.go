@@ -26,11 +26,13 @@ import (
 )
 
 const (
-	exchange    = "cinema.eventos"
-	exchangeDLX = "cinema.eventos.dlx"
-	filaReserva = "pagamento.reserva-criada"
-	filaDLQ     = "pagamento.reserva-criada.dlq"
-	filaEspiao  = "teste.espiao"
+	exchange               = "cinema.eventos"
+	exchangeDLX            = "cinema.eventos.dlx"
+	filaReserva            = "pagamento.reserva-criada"
+	filaDLQ                = "pagamento.reserva-criada.dlq"
+	filaEspiao             = "teste.espiao"
+	filaSessaoCancelada    = "pagamento.sessao-cancelada"
+	filaSessaoCanceladaDLQ = "pagamento.sessao-cancelada.dlq"
 )
 
 type ambiente struct {
@@ -110,7 +112,16 @@ func subirAmbiente(t *testing.T) *ambiente {
 	if _, err := canal.QueueDeclare(filaEspiao, true, false, false, false, nil); err != nil {
 		t.Fatal(err)
 	}
-	for _, rk := range []string{"pagamento.sucesso", "pagamento.falhou"} {
+	topoSessao := adaptamqp.Topologia{
+		Exchange: exchange, ExchangeDLX: exchangeDLX,
+		Fila: filaSessaoCancelada, FilaDLQ: filaSessaoCanceladaDLQ,
+		Binding: "sessao.cancelada", LimiteEntregas: 3,
+	}
+	if err := topoSessao.Declarar(canal); err != nil {
+		t.Fatalf("declarar topologia de sessão cancelada: %v", err)
+	}
+
+	for _, rk := range []string{"pagamento.sucesso", "pagamento.falhou", "pagamento.estornado"} {
 		if err := canal.QueueBind(filaEspiao, rk, exchange, false, nil); err != nil {
 			t.Fatal(err)
 		}

@@ -103,3 +103,12 @@ func TestFalhaNoAckNaoPanica(t *testing.T) {
 		t.Fatalf("esperava 1 tentativa de ack, veio %d", ack.acks)
 	}
 }
+
+func TestSessaoCanceladaIlegivelVaiParaQuarentena(t *testing.T) {
+	ack := &reconhecedorFalso{}
+	c := &Consumidor{Caso: usecase.CancelarSessao{Repo: repoFalso{}, Relogio: relogioFixo{}}}
+	c.tratar(context.Background(), amqp.Delivery{Acknowledger: ack, Body: []byte(`{"sessao_id":`)})
+	if ack.acks != 0 || ack.nacks != 1 || ack.requeue {
+		t.Fatalf("esperava nack sem requeue, veio acks=%d nacks=%d requeue=%v", ack.acks, ack.nacks, ack.requeue)
+	}
+}

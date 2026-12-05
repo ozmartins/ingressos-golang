@@ -114,6 +114,14 @@ func executar() error {
 	if err := topologia.Declarar(canalTopologia); err != nil {
 		return err
 	}
+	topologiaSessao := adaptamqp.Topologia{
+		Exchange: cfg.AMQPExchange, ExchangeDLX: cfg.AMQPExchangeDLX,
+		Fila: cfg.AMQPFilaSessaoCancelada, FilaDLQ: cfg.AMQPFilaSessaoCanceladaDLQ,
+		Binding: "sessao.cancelada", LimiteEntregas: cfg.AMQPLimiteEntregas,
+	}
+	if err := topologiaSessao.Declarar(canalTopologia); err != nil {
+		return err
+	}
 	_ = canalTopologia.Close()
 
 	canalPub, err := conexao.Channel()
@@ -146,6 +154,16 @@ func executar() error {
 		Canal: canalCons, Fila: cfg.AMQPFilaReserva, Prefetch: cfg.AMQPPrefetch,
 		Caso:        registrar,
 		EmAndamento: &adaptamqp.Medidor{},
+	}
+
+	// Cada consumidor tem o próprio canal: o prefetch (Qos) é por canal.
+	canalSessao, err := conexao.Channel()
+	if err != nil {
+		return err
+	}
+	consumidorSessao := &adaptamqp.Consumidor{
+		Canal: canalSessao, Fila: cfg.AMQPFilaSessaoCancelada, Prefetch: cfg.AMQPPrefetch,
+		Caso: usecase.CancelarSessao{Repo: repo, Relogio: relogio{}},
 	}
 
 	varrer := usecase.VarrerCobrancas{
@@ -185,7 +203,7 @@ func executar() error {
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 
-	erros := make(chan error, 2)
+	erros := make(chan error, 3)
 	slog.Info("pagamento no ar", "http", servidor.Addr, "metricas", obs.EnderecoMetricas())
 	go func() {
 		if err := servidor.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
@@ -194,6 +212,12 @@ func executar() error {
 	}()
 	go func() {
 		if err := consumidor.Consumir(ctx); err != nil && !errors.Is(err, context.Canceled) {
+			erros <- err
+		}
+	}()
+
+	go func() {
+		if err := consumidorSessao.Consumir(ctx); err != nil && !errors.Is(err, context.Canceled) {
 			erros <- err
 		}
 	}()

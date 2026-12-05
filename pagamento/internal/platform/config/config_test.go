@@ -86,3 +86,15 @@ func TestValorNaoPositivoRecusado(t *testing.T) {
 		})
 	}
 }
+
+func TestFilaDeSessaoCanceladaTemPadrao(t *testing.T) {
+	ambienteCompleto(t)
+	c, err := Carregar()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.AMQPFilaSessaoCancelada != "pagamento.sessao-cancelada" ||
+		c.AMQPFilaSessaoCanceladaDLQ != "pagamento.sessao-cancelada.dlq" {
+		t.Errorf("filas de sessão cancelada inesperadas: %q / %q", c.AMQPFilaSessaoCancelada, c.AMQPFilaSessaoCanceladaDLQ)
+	}
+}

@@ -7,6 +7,8 @@ linters:
     - errcheck
     - revive
     - depguard
+    # Toda requisição HTTP de saída precisa carregar um context (com prazo).
+    - noctx
   settings:
     revive:
       rules:
@@ -66,6 +68,10 @@ linters:
     rules:
       - path: _test\.go$
         linters: [errcheck]
+      # noctx vale para o código de produção (chamadas de saída reais). Nos testes,
+      # httptest.NewRequest e afins simulam requisições de entrada.
+      - path: _test\.go$
+        linters: [noctx]
 
 formatters:
   enable:

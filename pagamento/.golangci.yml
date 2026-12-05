@@ -11,6 +11,8 @@ linters:
     - bodyclose
     - rowserrcheck
     - depguard
+    # Toda requisição HTTP de saída precisa carregar um context (com prazo).
+    - noctx
   settings:
     depguard:
       rules:
@@ -35,6 +37,13 @@ linters:
               desc: "framework web é detalhe de adaptador"
             - pkg: "github.com/go-chi/chi"
               desc: "roteador HTTP é detalhe de adaptador"
+  exclusions:
+    rules:
+      # noctx vale para o código de produção (chamadas de saída reais). Nos testes,
+      # httptest.NewRequest e afins simulam requisições de entrada.
+      - path: _test\.go$
+        linters: [noctx]
+
 formatters:
   enable:
     - gofmt

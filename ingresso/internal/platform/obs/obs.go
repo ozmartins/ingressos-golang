@@ -22,6 +22,10 @@ import (
 	"go.opentelemetry.io/otel/trace"
 )
 
+// timeoutExportacao limita cada envio de spans ao coletor OTLP (o padrão implícito
+// da biblioteca é 10s); explícito para que nenhuma chamada HTTP de saída fique sem prazo.
+const timeoutExportacao = 5 * time.Second
+
 // Observabilidade é a alça devolvida por Iniciar; Desligar descarrega os spans.
 type Observabilidade struct {
 	servico string
@@ -50,7 +54,7 @@ func Iniciar(ctx context.Context, servico string) (*Observabilidade, error) {
 
 	opcoes := []sdktrace.TracerProviderOption{sdktrace.WithResource(res), sdktrace.WithSampler(amostrador())}
 	if os.Getenv("OTEL_EXPORTER_OTLP_ENDPOINT") != "" || os.Getenv("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT") != "" {
-		exp, err := otlptracehttp.New(ctx)
+		exp, err := otlptracehttp.New(ctx, otlptracehttp.WithTimeout(timeoutExportacao))
 		if err != nil {
 			return nil, err
 		}

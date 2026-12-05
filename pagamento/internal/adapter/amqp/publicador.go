@@ -26,7 +26,7 @@ func NovoPublicador(ch *amqp.Channel, exchange string) (*Publicador, error) {
 
 func (p *Publicador) Publicar(ctx context.Context, f usecase.Fato) (err error) {
 	// Span produtor + traceparent nos headers: quem consome (estoque,
-	// notificação) continua este trace.
+	// ingresso) continua este trace.
 	ctx, span, headers := obs.IniciarPublicacao(ctx, p.exchange, f.RoutingKey)
 	defer func() {
 		obs.FalharSpan(span, err)

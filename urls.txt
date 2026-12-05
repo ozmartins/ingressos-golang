@@ -31,7 +31,7 @@ Pagamento (HTTP, porta 8083)
   http://localhost:8083/api/v1/health/ready
   http://localhost:8083/api/v1/pagamentos/reserva/{reserva_id}
 
-Notificação (HTTP, porta 8084)
+Ingresso (HTTP, porta 8084)
   http://localhost:8084/docs                     Swagger UI
   http://localhost:8084/openapi.yaml             Especificação OpenAPI
   http://localhost:8084/health/live
@@ -67,7 +67,7 @@ Redis (porta 6379)
 OBSERVABILIDADE
 ---------------
 Jaeger (traces distribuídos, porta 16686)
-  http://localhost:16686/                        Busque por serviço (front, catalogo, estoque, pagamento, notificacao)
+  http://localhost:16686/                        Busque por serviço (front, catalogo, estoque, pagamento, ingresso)
   http://localhost:4318/v1/traces                Receptor OTLP/HTTP (POST); o frontend envia por /otlp (proxy do nginx no compose, do Vite em dev)
 
 Prometheus (métricas, porta 9092 no host)
@@ -87,5 +87,5 @@ Logs: JSON em stdout, com trace_id/span_id. Ex.: docker compose logs estoque | g
 
 SERVIÇOS SEM URL
 ----------------
-migrate-catalogo, migrate-estoque, migrate-notificacao, migrate-pagamento
+migrate-catalogo, migrate-estoque, migrate-ingresso, migrate-pagamento
   Executam as migrações e encerram; não expõem portas.

@@ -3,8 +3,8 @@ import type { Metodo } from './tabela'
 export interface Base {
   catalogo: string
   identidade: string
-  /** Serviço de notificação (ingressos), usado pela portaria. */
-  notificacao: string
+  /** Serviço de ingresso, usado pela portaria. */
+  ingresso: string
 }
 
 export interface Requisicao {

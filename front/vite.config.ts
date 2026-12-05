@@ -20,10 +20,10 @@ const proxyServicos: Record<string, ProxyOptions> = {
     changeOrigin: true,
     rewrite: (caminho) => caminho.replace(/^\/pagamento/, ''),
   },
-  '/notificacao': {
+  '/ingresso': {
     target: 'http://localhost:8084',
     changeOrigin: true,
-    rewrite: (caminho) => caminho.replace(/^\/notificacao/, ''),
+    rewrite: (caminho) => caminho.replace(/^\/ingresso/, ''),
   },
   // Spans do navegador (OTLP/HTTP) até o Jaeger; o Jaeger também não envia CORS.
   '/otlp': {

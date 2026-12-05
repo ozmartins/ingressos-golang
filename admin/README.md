@@ -3,7 +3,7 @@
 Painel administrativo da plataforma de ingressos, feito com Vite + React + TypeScript: menu lateral, tabelas,
 formulários, avisos e diálogo de confirmação, em tema claro e em português.
 
-As telas chamam a Servico-Catalogo API de verdade (e a Portaria, o serviço de notificação):
+As telas chamam a Servico-Catalogo API de verdade (e a Portaria, o serviço de ingresso):
 
 | Tela | Rota | Acesso |
 |------|------|--------|
@@ -30,7 +30,7 @@ npm run preview    # serve o build de dist/
 ```
 
 O catálogo não envia cabeçalhos CORS, então `npm run dev` e `npm run preview` encaminham `/catalogo` para
-`localhost:8082`, `/notificacao` para `localhost:8084` e `/identidade` para `localhost:8081` (veja `vite.config.ts`). A imagem de produção usa o `nginx.conf`
+`localhost:8082`, `/ingresso` para `localhost:8084` e `/identidade` para `localhost:8081` (veja `vite.config.ts`). A imagem de produção usa o `nginx.conf`
 equivalente, que também devolve `index.html` para qualquer rota (links diretos).
 
 ## Login pela página do Keycloak

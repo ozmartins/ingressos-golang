@@ -10,5 +10,5 @@ scrape_configs:
     static_configs: [{ targets: ["estoque:9090"] }]
   - job_name: pagamento
     static_configs: [{ targets: ["pagamento:9090"] }]
-  - job_name: notificacao
-    static_configs: [{ targets: ["notificacao:9090"] }]
+  - job_name: ingresso
+    static_configs: [{ targets: ["ingresso:9090"] }]

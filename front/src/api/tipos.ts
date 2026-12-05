@@ -116,7 +116,7 @@ export interface Pagamento {
 
 export type StatusIngresso = 'VALIDO' | 'UTILIZADO' | 'CANCELADO'
 
-/** Ingresso digital emitido pela notificação após o pagamento aprovado (um por reserva). */
+/** Ingresso digital emitido pelo serviço de ingresso após o pagamento aprovado (um por reserva). */
 export interface Ingresso {
   ingresso_id: string
   reserva_id: string
@@ -124,7 +124,7 @@ export interface Ingresso {
   codigo_qr: string
   status: StatusIngresso
   criado_em: string
-  /** Sessão comprada; `null` (ou ausente) em ingressos emitidos antes de a notificação recebê-la. */
+  /** Sessão comprada; `null` (ou ausente) em ingressos emitidos antes de o serviço de ingresso recebê-la. */
   sessao_id?: string | null
   /** Rótulos das poltronas da reserva; vazia quando desconhecidos. */
   poltronas?: string[]

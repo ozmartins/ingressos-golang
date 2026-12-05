@@ -4,13 +4,13 @@ import { BASE_TESTE, fakeFetch, fetchQueFalha, respostaJson } from './fakes'
 import { validarIngresso } from './portaria'
 
 describe('validarIngresso', () => {
-  it('posta o código com o token no serviço de notificação', async () => {
+  it('posta o código com o token no serviço de ingresso', async () => {
     const { fn, chamadas } = fakeFetch(() =>
       respostaJson(200, { valido: true, mensagem: 'Entrada autorizada.', ingresso_id: 'i1', utilizado_em: '2026-12-20T20:01:00Z' }),
     )
     const v = await validarIngresso(fn, BASE_TESTE, 'tok', 'CIN1.abc')
     expect(v).toEqual({ tipo: 'autorizado', mensagem: 'Entrada autorizada.', ingressoId: 'i1', utilizadoEm: '2026-12-20T20:01:00Z' })
-    expect(chamadas[0].url).toBe('/notificacao/api/v1/ingressos/validar')
+    expect(chamadas[0].url).toBe('/ingresso/api/v1/ingressos/validar')
     expect(chamadas[0].init.method).toBe('POST')
     expect((chamadas[0].init.headers as Record<string, string>).Authorization).toBe('Bearer tok')
     expect(JSON.parse(chamadas[0].init.body as string)).toEqual({ codigo_qr: 'CIN1.abc' })

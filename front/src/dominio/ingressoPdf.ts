@@ -15,7 +15,7 @@ export interface IngressoDoAssento {
 
 export interface IngressoPdf {
   codigoPedido: string
-  /** Código assinado emitido pelo serviço de notificação, validado na portaria. */
+  /** Código assinado emitido pelo serviço de ingresso, validado na portaria. */
   codigoIngresso: string
   nomeArquivo: string
   aviso: string
@@ -65,7 +65,7 @@ export function nomeArquivoIngresso(reserva: Pick<DadosPdf, 'filmeTitulo' | 'ini
 
 /**
  * Conteúdo do documento já formatado: um ingresso por assento, resumo de valores,
- * o código emitido pela notificação (`codigoIngresso`) e o aviso. Sem dado de cartão.
+ * o código emitido pelo serviço de ingresso (`codigoIngresso`) e o aviso. Sem dado de cartão.
  */
 export function montarIngressos(reserva: DadosPdf, codigoIngresso: string): IngressoPdf {
   const inicio = new Date(reserva.inicio)

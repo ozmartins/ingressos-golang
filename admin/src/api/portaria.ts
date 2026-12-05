@@ -33,7 +33,7 @@ function lerJson(texto: string): unknown {
 
 /** Valida (e dá baixa em) um ingresso pelo código assinado. Lança `FalhaRequisicao` em falha de rede/tempo. */
 export async function validarIngresso(fetchFn: typeof fetch, base: Base, token: string, codigo: string): Promise<Veredito> {
-  const bruta = await chamar(fetchFn, `${base.notificacao}/api/v1/ingressos/validar`, {
+  const bruta = await chamar(fetchFn, `${base.ingresso}/api/v1/ingressos/validar`, {
     method: 'POST',
     headers: { Accept: 'application/json', 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
     body: JSON.stringify({ codigo_qr: codigo }),

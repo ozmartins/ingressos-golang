@@ -1,0 +1,250 @@
+openapi: 3.1.0
+info:
+  title: Servico-Ingresso — Ingressos
+  version: "1.0.0"
+  description: |
+    Emissão de ingressos digitais é assíncrona e não aparece aqui: acontece no consumo
+    de `pagamento.sucesso`. Esta API expõe apenas leitura
+    pela pessoa dona e a baixa do ingresso na portaria.
+
+    Dois esquemas de credencial, sem hierarquia entre eles: cada operação aceita
+    somente o seu. Apresentar o outro é recusa, não promoção.
+
+servers:
+  # Relativo de propósito: a página de /docs resolve contra a própria origem,
+  # então o "Try it out" funciona em qualquer porta em que o serviço esteja
+  # publicado, sem editar o contrato.
+  - url: /
+    description: a origem que serve esta documentação
+
+tags:
+  - name: cliente
+  - name: portaria
+  - name: saude
+
+paths:
+  /api/v1/ingressos/meus-ingressos:
+    get:
+      tags: [cliente]
+      operationId: listarMeusIngressos
+      security:
+        - clientCredentials: []
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [VALIDO, UTILIZADO, CANCELADO]
+      responses:
+        "200":
+          description: Lista de ingressos, possivelmente vazia
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Ingresso"
+              examples:
+                comIngressos:
+                  value:
+                    - ingresso_id: "771a9210-9981-42a1-b882-102938471290"
+                      reserva_id: "9982a1b3-44c1-4221-a123-902183120192"
+                      codigo_qr: "CIN1.dxqSEJmBQqG4ghApOEcSkA.9pQ1kZ2mTr8xVbN4hLcE6yWq0dFjIuOa7sPgRtYnMzE"
+                      status: "VALIDO"
+                      criado_em: "2026-08-29T21:35:12Z"
+                      sessao_id: "f781a9b2-11e2-4f81-a901-8890bc123456"
+                      poltronas: ["A1", "A2"]
+                      valor_total: 84.00
+                semIngressos:
+                  summary: Pessoa sem nenhum ingresso — lista vazia, não é erro
+                  value: []
+        "400":
+          description: Filtro de estado não reconhecido
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problema" }
+        "401":
+          description: Credencial de pessoa ausente, expirada ou inválida
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problema" }
+        "403":
+          description: Token válido, mas sem o papel `cliente` (por exemplo, token de service account)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problema" }
+
+  /api/v1/ingressos/validar:
+    post:
+      tags: [portaria]
+      operationId: validarIngresso
+      security:
+        - portaria: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [codigo_qr]
+              properties:
+                codigo_qr:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+            example:
+              codigo_qr: "CIN1.dxqSEJmBQqG4ghApOEcSkA.9pQ1kZ2mTr8xVbN4hLcE6yWq0dFjIuOa7sPgRtYnMzE"
+      responses:
+        "200":
+          description: Entrada autorizada; o ingresso passou a UTILIZADO neste ato
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [valido, mensagem, ingresso_id, utilizado_em]
+                properties:
+                  valido: { type: boolean, const: true }
+                  mensagem: { type: string }
+                  ingresso_id: { type: string, format: uuid }
+                  utilizado_em: { type: string, format: date-time }
+              example:
+                valido: true
+                mensagem: "Entrada autorizada."
+                ingresso_id: "771a9210-9981-42a1-b882-102938471290"
+                utilizado_em: "2026-08-29T22:00:00Z"
+        "401":
+          description: Token de dispositivo ausente, inválido ou expirado (o ingresso não chega a ser consultado)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problema" }
+        "403":
+          description: Token válido, mas sem o papel `portaria-validar` (por exemplo, token de pessoa)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problema" }
+        "429":
+          description: Limite de taxa por IP excedido; `Retry-After` indica a espera em segundos
+          headers:
+            Retry-After:
+              schema: { type: integer }
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problema" }
+        "404":
+          description: |
+            Código sem ingresso correspondente. Cobre três casos deliberadamente
+            indistinguíveis: malformado, assinatura inválida, inexistente.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Recusa" }
+              example:
+                valido: false
+                mensagem: "Ingresso não encontrado."
+        "409":
+          description: Ingresso já utilizado anteriormente; o instante original não foi alterado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Recusa" }
+              example:
+                valido: false
+                mensagem: "Ingresso já utilizado anteriormente."
+        "422":
+          description: Corpo sem `codigo_qr` ou com tipo errado
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problema" }
+
+  /health/live:
+    get:
+      tags: [saude]
+      security: []
+      responses:
+        "200": { description: vivo }
+
+  /health/ready:
+    get:
+      tags: [saude]
+      security: []
+      responses:
+        "200": { description: pronto }
+        "503": { description: dependência indisponível }
+
+components:
+  securitySchemes:
+    clientCredentials:
+      type: oauth2
+      description: |
+        Fluxo máquina-a-máquina: a service account do client troca
+        client_id/client_secret por um token, sem usuário humano no meio.
+        Use `cinema-m2m` / `segredo-de-desenvolvimento`.
+
+        O `tokenUrl` aponta para `localhost` porque quem o chama é o navegador,
+        não o serviço. Use este fluxo pelo Swagger apenas em desenvolvimento: o
+        secret trafega pelo navegador e o client deixa de ser confidencial.
+
+        Validado localmente por JWKS: assinatura, emissor, público e validade.
+        Não é aceito na rota da portaria. Atenção: a listagem recorta pelo `sub`,
+        e o `sub` de uma service account não é o de uma pessoa — por este fluxo a
+        autenticação passa, mas a lista vem vazia.
+      flows:
+        clientCredentials:
+          tokenUrl: http://localhost:8081/realms/cinema/protocol/openid-connect/token
+          scopes: {}
+    portaria:
+      type: oauth2
+      description: |
+        Identidade do dispositivo de portaria: client `portaria-svc` (client
+        credentials), cujo token de curta duração carrega o papel
+        `portaria-validar`. Token de pessoa recebe 403 aqui; o token da portaria
+        recebe 403 nas rotas do cliente.
+      flows:
+        clientCredentials:
+          tokenUrl: http://localhost:8081/realms/cinema/protocol/openid-connect/token
+          scopes: {}
+
+  schemas:
+    Ingresso:
+      type: object
+      required: [ingresso_id, reserva_id, codigo_qr, status, criado_em, sessao_id, poltronas, valor_total]
+      properties:
+        ingresso_id: { type: string, format: uuid }
+        reserva_id: { type: string, format: uuid }
+        codigo_qr: { type: string }
+        status:
+          type: string
+          enum: [VALIDO, UTILIZADO, CANCELADO]
+        criado_em: { type: string, format: date-time }
+        sessao_id:
+          type: [string, "null"]
+          format: uuid
+          description: |
+            Sessão comprada (detalhes no catálogo: `GET /api/v1/sessoes/{id}`).
+            `null` em ingressos emitidos antes de o pagamento repassar a sessão.
+        poltronas:
+          type: array
+          items: { type: string }
+          description: Rótulos das poltronas da reserva (ex. `A1`); vazia quando não informados.
+        valor_total:
+          type: [number, "null"]
+          description: |
+            Valor pago pela reserva inteira, com centavos (ex. `84.00`).
+            `null` em ingressos emitidos antes de o serviço guardá-lo.
+
+    Recusa:
+      description: Recusa de entrada na portaria; forma própria, não RFC 9457.
+      type: object
+      required: [valido, mensagem]
+      properties:
+        valido: { type: boolean, const: false }
+        mensagem: { type: string }
+
+    Problema:
+      description: Erro de protocolo, no formato RFC 9457.
+      type: object
+      required: [type, title, status]
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }

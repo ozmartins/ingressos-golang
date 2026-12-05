@@ -1,6 +1,6 @@
 import type { Base } from './cliente'
 
-export const BASE_TESTE: Base = { catalogo: '/catalogo', identidade: '/identidade', notificacao: '/notificacao' }
+export const BASE_TESTE: Base = { catalogo: '/catalogo', identidade: '/identidade', ingresso: '/ingresso' }
 
 export interface Chamada {
   url: string

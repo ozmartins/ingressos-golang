@@ -10,11 +10,11 @@ const proxyServicos: Record<string, ProxyOptions> = {
     changeOrigin: true,
     rewrite: (caminho) => caminho.replace(/^\/catalogo/, ''),
   },
-  // Portaria: validação de ingressos no serviço de notificação.
-  '/notificacao': {
+  // Portaria: validação de ingressos no serviço de ingresso.
+  '/ingresso': {
     target: 'http://localhost:8084',
     changeOrigin: true,
-    rewrite: (caminho) => caminho.replace(/^\/notificacao/, ''),
+    rewrite: (caminho) => caminho.replace(/^\/ingresso/, ''),
   },
   '/identidade': {
     target: 'http://localhost:8081',

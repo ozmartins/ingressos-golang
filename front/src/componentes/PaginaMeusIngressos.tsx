@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { buscarCinema, buscarFilme, buscarSala, buscarSessao, CinemaNaoEncontrado, FilmeNaoEncontrado } from '../api/catalogo'
 import { NaoAutenticado } from '../api/http'
-import { listarMeusIngressos } from '../api/notificacao'
+import { listarMeusIngressos } from '../api/ingresso'
 import type { Ingresso } from '../api/tipos'
 import { formatarDiaDe, formatarHora } from '../dominio/formatar'
 import { montarIngressos, type IngressoPdf } from '../dominio/ingressoPdf'

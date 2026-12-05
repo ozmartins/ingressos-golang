@@ -33,7 +33,7 @@ describe('Portaria', () => {
     await u.type(campo, '  CIN1.abc  ')
     await u.click(screen.getByRole('button', { name: 'Validar' }))
     expect(await screen.findByRole('heading', { name: 'Entrada autorizada' })).toBeInTheDocument()
-    expect(chamadas[0]).toMatchObject({ url: '/notificacao/api/v1/ingressos/validar', corpo: { codigo_qr: 'CIN1.abc' }, autorizacao: 'Bearer tok' })
+    expect(chamadas[0]).toMatchObject({ url: '/ingresso/api/v1/ingressos/validar', corpo: { codigo_qr: 'CIN1.abc' }, autorizacao: 'Bearer tok' })
     expect(campo).toHaveValue('')
     expect(campo).toHaveFocus()
     expect(screen.getByRole('heading', { name: 'Validações recentes' })).toBeInTheDocument()

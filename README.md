@@ -11,7 +11,7 @@ PostgreSQL, Redis, RabbitMQ e Keycloak, orquestrados por um único
 | [`catalogo/`](catalogo/README.md) | Navegação e cadastro de filmes, cinemas, salas e sessões; dono do preço da sessão | REST (JWT), servidor gRPC, produtor AMQP |
 | [`estoque/`](estoque/README.md) | Dono da disponibilidade das poltronas; reserva (consultando preço e status da sessão no catálogo), confirma e libera assentos | REST (JWT), cliente gRPC do catálogo, consumidor/produtor AMQP |
 | [`pagamento/`](pagamento/README.md) | Cobra de forma assíncrona a reserva criada | REST (JWT), consumidor/produtor AMQP |
-| [`notificacao/`](notificacao/README.md) | Emite o ingresso digital e valida na portaria | REST (JWT de pessoa e JWT do dispositivo de portaria), consumidor AMQP |
+| [`ingresso/`](ingresso/README.md) | Emite o ingresso digital e valida na portaria | REST (JWT de pessoa e JWT do dispositivo de portaria), consumidor AMQP |
 
 O fluxo assíncrono é `reserva.criada` → `pagamento.sucesso` / `pagamento.falhou`
 → emissão do ingresso. Se a sessão é cancelada (`sessao.cancelada`), os ingressos
@@ -39,7 +39,7 @@ AMQP/HTTP e clientes do front), não só das specs.
                   (exchange cinema.eventos)│
        reserva.criada ──▶ ┌───────────┐ ───┘
                           │ pagamento │── pagamento.sucesso ──▶ ┌─────────────┐
-                          └───────────┘                        │ notificacao │
+                          └───────────┘                        │  ingresso   │
                                                                └─────────────┘
 ```
 
@@ -52,7 +52,7 @@ Há três estilos de comunicação, escolhidos por finalidade:
   `catalogo/proto/catalogo/v1/catalogo.proto`, com cópia idêntica em `estoque/proto`).
 - **Eventos assíncronos no RabbitMQ** (exchange `topic` `cinema.eventos`) quando
   um serviço apenas *anuncia um fato* e outros reagem no seu tempo. Nenhum
-  serviço chama `pagamento` ou `notificacao` por HTTP.
+  serviço chama `pagamento` ou `ingresso` por HTTP.
 
 ### `catalogo` — o que existe e quanto custa
 
@@ -62,7 +62,7 @@ Há três estilos de comunicação, escolhidos por finalidade:
   **públicas**; `POST/PUT/DELETE` exigem JWT do Keycloak.
 - **Publica** (via caixa de saída transacional): `sessao.criada` (com o layout de
   poltronas da sala), `sessao.alterada` e `sessao.cancelada` (sessão removida).
-  `estoque` consome `criada` e `cancelada`; `pagamento` e `notificacao` também
+  `estoque` consome `criada` e `cancelada`; `pagamento` e `ingresso` também
   consomem `cancelada`; `sessao.alterada` não tem consumidor.
 - **Para quê:** separar o cadastro (muda pouco, lido muito) da venda. Publicar o
   layout no evento evita que o `estoque` precise consultar o catálogo para montar
@@ -111,7 +111,7 @@ Há três estilos de comunicação, escolhidos por finalidade:
   reserva já segurou o assento, então a cobrança pode ser lenta, repetida ou falhar
   sem afetar a venda de outras sessões.
 
-### `notificacao` — o ingresso
+### `ingresso` — o ingresso
 
 - **Papel:** emite e valida o ingresso digital.
 - **Consome** `pagamento.sucesso`: cria o ingresso (código assinado por HMAC com
@@ -140,12 +140,12 @@ Há três estilos de comunicação, escolhidos por finalidade:
 4. `pagamento` consome `reserva.criada` e abre a transação.
 5. A forma de pagamento é escolhida (`POST /pagamentos/reserva/{id}`) e a cobrança
    roda → `pagamento.sucesso` ou `pagamento.falhou`.
-6. `estoque` confirma ou libera os assentos; em `sucesso`, `notificacao` emite o
+6. `estoque` confirma ou libera os assentos; em `sucesso`, `ingresso` emite o
    ingresso, consultável em `meus-ingressos` e validado na portaria.
 7. Sem pagamento em 10 min, o `estoque` expira a reserva por conta própria.
 8. Se o catálogo cancela a sessão (`sessao.cancelada`): o `estoque` cancela as
-   reservas pendentes, a `notificacao` cancela os ingressos e o `pagamento`
-   estorna os pagamentos (`pagamento.estornado`, que a `notificacao` usa para
+   reservas pendentes, o `ingresso` cancela os ingressos e o `pagamento`
+   estorna os pagamentos (`pagamento.estornado`, que o `ingresso` usa para
    avisar do estorno).
 
 ### Garantias de entrega das mensagens
@@ -165,14 +165,14 @@ Há três estilos de comunicação, escolhidos por finalidade:
 Ambos são SPAs React + Vite, falam só com a API por REST e usam o Keycloak
 (Authorization Code + PKCE, client `cinema-app`). Como as APIs não enviam CORS,
 o servidor do Vite (e o nginx da imagem) faz proxy (`/catalogo` → `:8082`,
-`/estoque` → `:8085`, `/pagamento` → `:8083`, `/notificacao` → `:8084` no front;
-`/identidade` → `:8081` e `/notificacao` → `:8084` no admin).
+`/estoque` → `:8085`, `/pagamento` → `:8083`, `/ingresso` → `:8084` no front;
+`/identidade` → `:8081` e `/ingresso` → `:8084` no admin).
 
 - **[`front/`](front/README.md) — vitrine do público.** Lista filmes e cinemas,
   mostra a programação e os cinemas de cada filme (`catalogo`, sem login), exige
   login para ver o mapa de assentos e reservar (`estoque`), escolhe a forma de
   pagamento e acompanha a cobrança (`pagamento`), busca o ingresso emitido
-  (`notificacao`) e oferece o PDF com o código da portaria, gerado no navegador
+  (`ingresso`) e oferece o PDF com o código da portaria, gerado no navegador
   (`jspdf`). Em "Meus ingressos" lista os ingressos da pessoa, com filme, cinema,
   sala, horário e assentos resolvidos no catálogo, e o PDF de cada ingresso
   válido com o valor pago. O pagamento aceita cartão ou PIX. Os dados do cartão são validados no navegador e nunca enviados: o
@@ -181,7 +181,7 @@ o servidor do Vite (e o nginx da imagem) faz proxy (`/catalogo` → `:8082`,
 - **[`admin/`](admin/README.md) — painel administrativo.** Barra lateral, tabelas,
   formulários e confirmação de remoção para o CRUD de filmes, cinemas, salas e
   sessões do `catalogo` (token Keycloak), a tela de estado do serviço e a tela
-  **Portaria**, que valida o código do ingresso (`notificacao`). É o caminho
+  **Portaria**, que valida o código do ingresso (`ingresso`). É o caminho
   para cadastrar sessões, o que por sua vez dispara `sessao.criada` e provisiona as
   poltronas no `estoque`.
 
@@ -202,7 +202,7 @@ feito por schema e por papel:
 | `catalogo` | `catalogo` | `catalogo` |
 | `estoque` | `estoque` | `estoque` |
 | `pagamento` | `pagamento` | `pagamento` |
-| `notificacao` | `notificacao` | `notificacao` |
+| `ingresso` | `ingresso` | `ingresso` |
 
 - [`infra/postgres/init/01-papeis-e-schemas.sql`](infra/postgres/init/01-papeis-e-schemas.sql)
   cria cada schema com `AUTHORIZATION` do próprio papel, sem nenhum `GRANT`
@@ -256,7 +256,7 @@ mas não recebe o cabeçalho.
 
 **Limite conhecido**: a cobrança é feita pela varredura do `pagamento`, depois de
 quem paga escolher a forma; esse trecho (`pagamento.sucesso|falhou` → estoque e
-notificação) forma um segundo trace, sem ligação com o primeiro. Ligá-los exigiria
+ingresso) forma um segundo trace, sem ligação com o primeiro. Ligá-los exigiria
 guardar o `traceparent` na transação de pagamento, o que toca o domínio.
 
 O Grafana (`:3000`, anônimo) já sobe com as fontes Prometheus e Jaeger e o painel

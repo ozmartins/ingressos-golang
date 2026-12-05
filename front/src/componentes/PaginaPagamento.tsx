@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { NaoAutenticado } from '../api/http'
-import { aguardarIngresso } from '../api/notificacao'
+import { aguardarIngresso } from '../api/ingresso'
 import { pagarReserva, ReservaExpirada, SessaoCancelada } from '../api/pagamento'
 import type { FormaPagamento, Ingresso, StatusPagamento } from '../api/tipos'
 import { montarIngressos, type IngressoPdf } from '../dominio/ingressoPdf'
@@ -13,11 +13,11 @@ import { baixarIngressoPdf } from '../infra/gerarPdf'
 import { FormularioCartao } from './FormularioCartao'
 import { ResumoReserva } from './ResumoReserva'
 
-/** Chamadas aos serviços de pagamento e notificação; injetáveis para testes. */
+/** Chamadas aos serviços de pagamento e ingresso; injetáveis para testes. */
 export interface ServicosPagamento {
   /** Escolhe a forma e acompanha a cobrança até um desfecho (ou até desistir de esperar). */
   pagar: (reservaId: string, forma: FormaPagamento, token: string, sinal: AbortSignal) => Promise<StatusPagamento>
-  /** Espera a notificação emitir o ingresso da reserva; `null` se não aparecer a tempo. */
+  /** Espera o serviço de ingresso emitir o ingresso da reserva; `null` se não aparecer a tempo. */
   aguardarIngresso: (reservaId: string, token: string, sinal: AbortSignal) => Promise<Ingresso | null>
 }
 
@@ -66,7 +66,7 @@ const abortado = (erro: unknown) => erro instanceof DOMException && erro.name ==
 
 /**
  * Pagamento com cartão ou PIX: exige login e uma reserva em andamento. A forma de pagamento vai ao serviço
- * de pagamento, que cobra num adquirente simulado; aprovado, o ingresso emitido pela notificação é
+ * de pagamento, que cobra num adquirente simulado; aprovado, o ingresso emitido pelo serviço de ingresso é
  * buscado e entra no PDF. Nenhum dado de cartão sai daqui.
  */
 export function PaginaPagamento({ cinemaId, filmeId, sessao, irParaLogin: ir = irParaLogin, agora = Date.now, gerarPdf = baixarIngressoPdf, servicos }: Props) {
@@ -243,7 +243,7 @@ export function PaginaPagamento({ cinemaId, filmeId, sessao, irParaLogin: ir = i
             <p aria-busy="true">Emitindo seu ingresso…</p>
           ) : ingresso.estado === 'atrasado' ? (
             <>
-              <p>O ingresso ainda não foi emitido. Ele fica disponível assim que o serviço de notificação o gerar.</p>
+              <p>O ingresso ainda não foi emitido. Ele fica disponível assim que for gerado.</p>
               <p>
                 <button type="button" onClick={consultarIngresso}>
                   Consultar novamente

@@ -7,6 +7,8 @@ import (
 	"database/sql"
 	"fmt"
 	"os"
+	"path/filepath"
+	"sort"
 	"testing"
 	"time"
 
@@ -64,15 +66,14 @@ func TestMain(m *testing.M) {
 }
 
 func aplicarMigracoes(ctx context.Context) error {
-	for _, arquivo := range []string{
-		"../../migrations/000001_criar_esquema.up.sql",
-		"../../migrations/000002_criar_indices.up.sql",
-		"../../migrations/000003_ativar_cinemas.up.sql",
-		"../../migrations/000004_escrita_salas_sessoes.up.sql",
-		"../../migrations/000005_layout_das_salas.up.sql",
-		"../../migrations/000006_caixa_de_saida.up.sql",
-		"../../migrations/000007_logo_do_cinema.up.sql",
-	} {
+	// Todas as migrações, em ordem (o prefixo numérico ordena): uma lista fixa
+	// esquece as novas.
+	arquivos, err := filepath.Glob("../../migrations/*.up.sql")
+	if err != nil || len(arquivos) == 0 {
+		return fmt.Errorf("listando migrações: %v (%d arquivos)", err, len(arquivos))
+	}
+	sort.Strings(arquivos)
+	for _, arquivo := range arquivos {
 		sql, err := os.ReadFile(arquivo)
 		if err != nil {
 			return fmt.Errorf("lendo %s: %w", arquivo, err)
